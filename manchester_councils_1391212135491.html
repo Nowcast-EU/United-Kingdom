@@ -1,0 +1,357 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Greater Manchester Council Scenarios</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: top panel = hemicycle (2/3) beside council picker + seat bars (1/3); separate panel below = three scenario thumbnails that swap into the top panel. Party colours follow UK convention. */
+:root {
+  --bg: #f2f4f7; --panel: #ffffff; --line: #dce1e8; --ink: #121820; --muted: #566170; --majority: #121820; --accent: #d9085c;
+  --wpb: #7a0f2b; --grn: #6ab023; --lab: #e4003b; --ldm: #FAA61A; --loc: #8a5cc2; --ind: #DCDCDC; --con: #0087dc; --rfm: #34d8ef; --vac: #aab2bd;
+  --zero: #c9cfd8;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1218; --panel: #161c24; --line: #2a323d; --ink: #e8ecf1; --muted: #9aa5b3; --majority: #e8ecf1; --accent: #d9085c;
+    --wpb: #c23a64; --loc: #a883d8; --vac: #6b7684; --zero: #3a4350;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1218; --panel: #161c24; --line: #2a323d; --ink: #e8ecf1; --muted: #9aa5b3; --majority: #e8ecf1; --accent: #d9085c;
+  --wpb: #c23a64; --loc: #a883d8; --vac: #6b7684; --zero: #3a4350;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding-block: 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+
+/* top panel */
+.top {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: "chart side" "scen side"; column-gap: 28px; row-gap: 18px; align-items: start;
+}
+.c-chart { grid-area: chart; min-width: 0; }
+/* The right column takes its height from the left, so wrapping text there never changes the panel height. */
+.c-side { grid-area: side; min-width: 0; align-self: stretch; contain: size; }
+.c-scen { grid-area: scen; min-width: 0; border-top: 1px solid var(--line); padding-top: 18px; align-self: start; }
+.hemi { display: block; width: 100%; height: auto; }
+.seat { transition: fill .25s, opacity .15s, stroke .25s; }
+.p-WPB { fill: var(--wpb); } .p-GRN { fill: var(--grn); } .p-LAB { fill: var(--lab); } .p-LDM { fill: var(--ldm); }
+.p-LOC { fill: var(--loc); } .p-IND { fill: var(--ind); } .p-CON { fill: var(--con); } .p-RFM { fill: var(--rfm); }
+.p-VAC { fill: none; stroke: var(--vac); stroke-width: 1.2px; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.seat.dim, .ov.dim { opacity: .2; }
+.ov { pointer-events: none; transition: opacity .15s; }
+.legend { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: .78rem; color: var(--muted); }
+.legend svg { flex: none; }
+.cn { font: 700 20px var(--font-head); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.cl { font: 500 5.4px var(--font-body); fill: var(--muted); }
+
+.sel { position: relative; display: inline-flex; align-items: center; }
+select {
+  appearance: none; -webkit-appearance: none; font: 700 1.75rem/1.1 var(--font-head); color: var(--ink); background: transparent;
+  border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 2px 30px 4px 0; cursor: pointer; max-width: 100%;
+}
+select:hover { border-bottom-color: var(--accent); }
+select option { font: 500 .95rem var(--font-body); color: var(--ink); background: var(--panel); }
+select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.caret { position: absolute; right: 6px; width: 8px; height: 8px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateY(-3px) rotate(45deg); pointer-events: none; }
+.state .sub { display: block; text-transform: none; font-style: italic; font-size: .78rem; letter-spacing: .01em; }
+.state { margin-top: 8px; line-height: 1.45; min-height: 2.2rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 500; }
+.verdict { margin-top: 12px; }
+.chip { display: inline-block; color: #fff; font-weight: 600; font-size: .9rem; line-height: 1.3; padding: 4px 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.verdict small { display: block; margin-top: 6px; font-weight: 400; color: var(--muted); font-size: .82rem; }
+
+.bars { --lw: 7.2rem; --vw: 2rem; position: relative; margin-top: 16px; padding-top: 22px; }
+.row { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr) var(--vw); align-items: center; height: 25px; font-size: .82rem; transition: opacity .15s; }
+.row.dim { opacity: .4; }
+.name { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.track { display: flex; height: 13px; border-left: 1px solid var(--line); }
+.track b { display: block; height: 100%; flex: none; }
+.track b.st { background-image: repeating-linear-gradient(-45deg, transparent 0 2.5px, color-mix(in srgb, var(--panel) 62%, transparent) 2.5px 5px); }
+.row.zero .name, .row.zero .val { color: var(--muted); font-weight: 400; }
+.row.zero { opacity: .6; }
+.val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.maj { position: absolute; top: 20px; bottom: 0; left: calc(var(--lw) + (100% - var(--lw) - var(--vw)) * var(--f)); border-left: 1.5px dashed var(--majority); pointer-events: none; }
+.maj span { position: absolute; top: -19px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: .7rem; color: var(--muted); background: var(--panel); padding: 0 4px; }
+.note { margin-top: 10px; font-size: .75rem; color: var(--muted); }
+.note:empty { display: none; }
+
+/* scenarios panel */
+.reset.off, .legend.off { visibility: hidden; }
+h2 { font: 600 1.05rem var(--font-head); margin: 0; }
+.hint { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
+.reset { appearance: none; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 5px 10px; font: 500 .8rem var(--font-body); cursor: pointer; }
+.reset:hover { border-color: var(--accent); color: var(--accent); }
+.thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.thumb { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.thumb:hover { border-color: var(--accent); }
+.thumb.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pick {
+  appearance: none; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  display: grid; gap: 4px; align-content: start; flex: none; width: 100%; min-width: 0; padding: 12px 12px 0; border-radius: 10px 10px 0 0;
+}
+.thumb .reset { align-self: flex-start; margin: 10px 12px; text-align: center; line-height: 1.2; }
+.thumb svg { width: 100%; height: auto; display: block; margin-bottom: 6px; }
+.t-name { font: 600 .95rem var(--font-head); }
+.t-sub { color: var(--muted); font-size: .75rem; }
+.t-stat { font-size: .78rem; line-height: 1.45; font-variant-numeric: tabular-nums; margin-top: 4px; min-height: 2.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) { .t-stat { white-space: normal; } }
+.t-stat span { color: var(--muted); }
+
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); padding: 4px 9px; border-radius: 6px; font-size: .78rem; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .top { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "chart" "side" "scen"; row-gap: 20px; }
+  .c-side { contain: none; align-self: auto; }
+  .panel { padding: 14px; }
+  .pick { padding: 8px 8px 0; }
+  .thumb .reset { margin: 8px; padding: 4px 6px; font-size: .72rem; }
+  .t-name { font-size: .85rem; }
+  .t-stat { font-size: .72rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <h1 class="sr">Greater Manchester council seat scenarios</h1>
+
+  <section class="panel top" aria-label="Council composition and scenarios">
+    <div class="c-chart">
+      <svg id="hemi" class="hemi" viewBox="-108 -108 216 118" role="img" aria-label="">
+        <defs>
+          <pattern id="fade" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="3.2" fill="var(--panel)" opacity=".62"/></pattern>
+          <pattern id="fadeV" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="3.2" fill="var(--vac)"/></pattern>
+        </defs>
+        <g class="seats"></g>
+        <g class="over"></g>
+        <text id="cN" class="cn" x="0" y="-9" text-anchor="middle"></text>
+        <text id="cL" class="cl" x="0" y="2" text-anchor="middle"></text>
+      </svg>
+      <div class="legend off" id="legend"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--muted)"></circle><circle cx="8" cy="8" r="7" fill="url(#fade)"></circle></svg><span>Striped seats are up for election in 2027</span></div>
+    </div>
+    <div class="c-side">
+      <label class="sel"><span class="sr">Council</span><select id="council"></select><span class="caret" aria-hidden="true"></span></label>
+      <div class="state" id="state"></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="bars" id="bars"></div>
+      <div class="note" id="admin"></div>
+      <div class="note" id="note"></div>
+    </div>
+
+    <div class="c-scen" role="group" aria-label="Labour scenarios">
+    <h2>Labour scenarios</h2>
+    <p class="hint">Select a scenario to replace the current composition above.</p>
+    <div class="thumbs">
+      <div class="thumb" data-sc="1"><button class="pick" type="button" aria-pressed="false"><svg viewBox="-108 -108 216 114" aria-hidden="true"><g class="seats"></g></svg><span class="t-name">Best case</span><span class="t-sub">2024 repeat</span><span class="t-stat"></span></button><button class="reset off" type="button">Back to current</button></div>
+      <div class="thumb" data-sc="2"><button class="pick" type="button" aria-pressed="false"><svg viewBox="-108 -108 216 114" aria-hidden="true"><g class="seats"></g></svg><span class="t-name">Mid-range</span><span class="t-sub">2024 / 2026 blend</span><span class="t-stat"></span></button><button class="reset off" type="button">Back to current</button></div>
+      <div class="thumb" data-sc="3"><button class="pick" type="button" aria-pressed="false"><svg viewBox="-108 -108 216 114" aria-hidden="true"><g class="seats"></g></svg><span class="t-name">Worst case</span><span class="t-sub">2026 repeat</span><span class="t-stat"></span></button><button class="reset off" type="button">Back to current</button></div>
+    </div>
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA = {"boroughs":["Bolton","Bury","Manchester","Oldham","Rochdale","Salford","Stockport","Tameside","Trafford","Wigan"],"scenarios":[{"key":"current","title":"Current council composition","data":{"Bolton":{"WPB":0,"GRN":5,"LAB":19,"LDM":6,"IND":1,"LOC":8,"CON":10,"RFM":10,"VAC":1},"Bury":{"WPB":1,"GRN":0,"LAB":31,"LDM":0,"IND":1,"LOC":9,"CON":3,"RFM":6,"VAC":0},"Manchester":{"WPB":0,"GRN":21,"LAB":63,"LDM":4,"IND":1,"LOC":0,"CON":0,"RFM":7,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":18,"LDM":6,"IND":6,"LOC":11,"CON":4,"RFM":14,"VAC":1},"Rochdale":{"WPB":4,"GRN":0,"LAB":31,"LDM":3,"IND":0,"LOC":0,"CON":7,"RFM":15,"VAC":0},"Salford":{"WPB":0,"GRN":3,"LAB":33,"LDM":1,"IND":2,"LOC":0,"CON":6,"RFM":14,"VAC":1},"Stockport":{"WPB":0,"GRN":4,"LAB":14,"LDM":34,"IND":2,"LOC":6,"CON":1,"RFM":2,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":24,"LDM":0,"IND":11,"LOC":0,"CON":5,"RFM":17,"VAC":0},"Trafford":{"WPB":0,"GRN":7,"LAB":35,"LDM":7,"IND":1,"LOC":0,"CON":12,"RFM":1,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":43,"LDM":0,"IND":7,"LOC":0,"CON":0,"RFM":25,"VAC":0}}},{"key":"best","title":"Labour's best case scenario (2024 repeat)","data":{"Bolton":{"WPB":0,"GRN":5,"LAB":20,"LDM":6,"IND":1,"LOC":10,"CON":9,"RFM":10,"VAC":0},"Bury":{"WPB":1,"GRN":0,"LAB":32,"LDM":0,"IND":1,"LOC":9,"CON":2,"RFM":6,"VAC":0},"Manchester":{"WPB":1,"GRN":20,"LAB":65,"LDM":3,"IND":1,"LOC":0,"CON":0,"RFM":7,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":17,"LDM":7,"IND":12,"LOC":7,"CON":3,"RFM":13,"VAC":1},"Rochdale":{"WPB":6,"GRN":0,"LAB":30,"LDM":3,"IND":0,"LOC":0,"CON":8,"RFM":13,"VAC":0},"Salford":{"WPB":0,"GRN":3,"LAB":37,"LDM":2,"IND":1,"LOC":0,"CON":5,"RFM":13,"VAC":0},"Stockport":{"WPB":0,"GRN":4,"LAB":15,"LDM":35,"IND":1,"LOC":6,"CON":0,"RFM":2,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":26,"LDM":0,"IND":9,"LOC":0,"CON":6,"RFM":16,"VAC":0},"Trafford":{"WPB":0,"GRN":7,"LAB":37,"LDM":7,"IND":1,"LOC":0,"CON":10,"RFM":1,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":42,"LDM":0,"IND":8,"LOC":0,"CON":0,"RFM":25,"VAC":0}}},{"key":"mid","title":"Labour's mid-range scenario (2024 /2026 blend)","data":{"Bolton":{"WPB":0,"GRN":6,"LAB":16,"LDM":6,"IND":0,"LOC":9,"CON":9,"RFM":14,"VAC":0},"Bury":{"WPB":2,"GRN":0,"LAB":30,"LDM":0,"IND":2,"LOC":8,"CON":1,"RFM":8,"VAC":0},"Manchester":{"WPB":0,"GRN":28,"LAB":54,"LDM":3,"IND":1,"LOC":0,"CON":0,"RFM":10,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":15,"LDM":6,"IND":8.5,"LOC":8,"CON":2,"RFM":19.5,"VAC":1},"Rochdale":{"WPB":6,"GRN":0,"LAB":24,"LDM":3,"IND":0,"LOC":0,"CON":7.5,"RFM":19.5,"VAC":0},"Salford":{"WPB":0,"GRN":5,"LAB":29,"LDM":2,"IND":1,"LOC":0,"CON":4,"RFM":19,"VAC":0},"Stockport":{"WPB":0,"GRN":4,"LAB":13,"LDM":36,"IND":1,"LOC":6,"CON":0,"RFM":3,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":19,"LDM":0,"IND":8,"LOC":0,"CON":5,"RFM":25,"VAC":0},"Trafford":{"WPB":0,"GRN":8,"LAB":33,"LDM":7,"IND":1,"LOC":0,"CON":12,"RFM":2,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":31,"LDM":0,"IND":7,"LOC":0,"CON":0,"RFM":37,"VAC":0}}},{"key":"worst","title":"Labour's worst case scenario (2026 repeat)","data":{"Bolton":{"WPB":0,"GRN":7,"LAB":13,"LDM":5,"IND":0,"LOC":7,"CON":9,"RFM":19,"VAC":0},"Bury":{"WPB":2,"GRN":0,"LAB":28,"LDM":0,"IND":2,"LOC":8,"CON":0,"RFM":11,"VAC":0},"Manchester":{"WPB":0,"GRN":37,"LAB":42,"LDM":3,"IND":1,"LOC":0,"CON":0,"RFM":14,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":13,"LDM":5,"IND":5,"LOC":9,"CON":1,"RFM":26,"VAC":1},"Rochdale":{"WPB":6,"GRN":0,"LAB":18,"LDM":3,"IND":0,"LOC":0,"CON":7,"RFM":26,"VAC":0},"Salford":{"WPB":0,"GRN":6,"LAB":22,"LDM":1,"IND":2,"LOC":0,"CON":4,"RFM":25,"VAC":0},"Stockport":{"WPB":0,"GRN":5,"LAB":10,"LDM":37,"IND":1,"LOC":6,"CON":0,"RFM":4,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":13,"LDM":0,"IND":7,"LOC":0,"CON":3,"RFM":34,"VAC":0},"Trafford":{"WPB":0,"GRN":9,"LAB":30,"LDM":7,"IND":1,"LOC":0,"CON":13,"RFM":3,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":21,"LDM":0,"IND":5,"LOC":0,"CON":0,"RFM":49,"VAC":0}}}]};
+
+/* Official control of each council today. */
+const CONTROL = {
+  Bolton: 'Labour minority', Bury: 'Labour majority', Manchester: 'Labour majority', Oldham: 'TBC', Rochdale: 'Labour majority',
+  Salford: 'Labour majority', Stockport: 'Lib Dem majority', Tameside: 'Labour minority', Trafford: 'Labour majority', Wigan: 'Labour majority'
+};
+
+/* Seats up for election, by council and party (applies to the current composition only). */
+const UP = {
+  Bolton: { GRN: 1, LAB: 8, LDM: 2, IND: 1, LOC: 3, CON: 4, VAC: 1 },
+  Bury: { LAB: 11, LOC: 3, CON: 3 },
+  Manchester: { GRN: 2, LAB: 27, LDM: 2, IND: 1 },
+  Oldham: { LAB: 8, LDM: 2, IND: 2, LOC: 4, CON: 3, RFM: 1 },
+  Rochdale: { LAB: 15, LDM: 1, CON: 2, RFM: 2 },
+  Salford: { LAB: 14, IND: 1, CON: 3, RFM: 1, VAC: 1 },
+  Stockport: { GRN: 1, LAB: 6, LDM: 10, IND: 1, LOC: 2, CON: 1 },
+  Tameside: { LAB: 12, IND: 4, CON: 2, RFM: 1 },
+  Trafford: { GRN: 2, LAB: 13, LDM: 2, CON: 4 },
+  Wigan: { LAB: 22, IND: 3 }
+};
+
+const PARTIES = [
+  { id: 'WPB', name: 'Workers Party' }, { id: 'GRN', name: 'Green' }, { id: 'LAB', name: 'Labour' },
+  { id: 'LDM', name: 'Lib Dem' }, { id: 'LOC', name: 'Local parties' }, { id: 'IND', name: 'Independent' },
+  { id: 'CON', name: 'Conservative' }, { id: 'RFM', name: 'Reform UK' }, { id: 'VAC', name: 'Vacant' }
+];
+const PNAME = Object.fromEntries(PARTIES.map(p => [p.id, p.name]));
+const SCEN = [
+  { label: 'Current composition', sub: '' },
+  { label: 'Labour’s ‘best case’ scenario', sub: '(repeat of 2024)' },
+  { label: 'Labour’s ‘mid-range’ scenario', sub: '(blend of 2024 and 2026)' },
+  { label: 'Labour’s ‘worst case’ scenario', sub: '(repeat of 2026)' }
+];
+const state = { b: 'Manchester', sc: 0 };
+const $ = id => document.getElementById(id);
+const hemi = $('hemi'), tip = $('tip');
+let currentCounts = {}, currentUp = {};
+
+/* Whole seats from the supplied figures. Half seats are resolved by largest remainder;
+   a tie goes to the party with more seats today. */
+function counts(boro, sc) {
+  const raw = DATA.scenarios[sc].data[boro], cur = DATA.scenarios[0].data[boro];
+  const total = Math.round(Object.values(raw).reduce((a, b) => a + b, 0));
+  const out = {}, rem = []; let used = 0;
+  for (const id in raw) { const f = Math.floor(raw[id]); out[id] = f; used += f; rem.push({ id, r: raw[id] - f }); }
+  rem.sort((a, b) => b.r - a.r || cur[b.id] - cur[a.id]);
+  for (let i = 0; used < total && i < rem.length; i++) if (rem[i].r > 0) { out[rem[i].id]++; used++; }
+  return out;
+}
+const sum = c => Object.values(c).reduce((a, b) => a + b, 0);
+
+/* Hemicycle geometry: concentric rows, seats ordered by angle so each party is a wedge. */
+const R = 100, R0 = 46, LC = {};
+function layout(N) {
+  if (LC[N]) return LC[N];
+  const k = Math.max(3, Math.round((1 + Math.sqrt(1 + 0.944 * N)) / 2));
+  const d = (R - R0) / (k - 1);
+  const rs = Array.from({ length: k }, (_, i) => R0 + i * d);
+  const tot = rs.reduce((a, b) => a + b, 0);
+  const ns = rs.map(r => Math.round(N * r / tot));
+  let diff = N - ns.reduce((a, b) => a + b, 0);
+  for (let i = k - 1; diff !== 0; i = (i - 1 + k) % k) { ns[i] += Math.sign(diff); diff -= Math.sign(diff); }
+  let minSp = d; const seats = [];
+  rs.forEach((r, i) => {
+    const n = ns[i];
+    if (n > 1) minSp = Math.min(minSp, Math.PI * r / (n - 1));
+    for (let j = 0; j < n; j++) {
+      const a = n === 1 ? Math.PI / 2 : Math.PI * (1 - j / (n - 1));
+      seats.push({ a, i, x: r * Math.cos(a), y: -r * Math.sin(a) });
+    }
+  });
+  seats.sort((p, q) => q.a - p.a || p.i - q.i);
+  return (LC[N] = { seats, sr: minSp * 0.43 });
+}
+function drawHemi(svg, cnt, N, up) {
+  const g = svg.querySelector('.seats'), L = layout(N);
+  let circles = g.querySelectorAll('circle');
+  if (circles.length !== N) {
+    g.innerHTML = L.seats.map(s => `<circle cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${L.sr.toFixed(2)}"></circle>`).join('');
+    circles = g.querySelectorAll('circle');
+  }
+  const order = PARTIES.flatMap(p => Array(cnt[p.id] || 0).fill(p.id));
+  circles.forEach((c, i) => { c.setAttribute('class', 'seat p-' + order[i]); c.dataset.p = order[i]; });
+
+  /* Striped overlay on seats up for election: the left-hand end of each party's segment. */
+  const over = svg.querySelector('.over');
+  if (over) {
+    let html = '';
+    if (up) {
+      const byParty = {};
+      order.forEach((p, i) => (byParty[p] = byParty[p] || []).push(i));
+      for (const p in byParty) {
+        const n = Math.min(up[p] || 0, byParty[p].length);
+        if (!n) continue;
+        byParty[p].slice(0, n).forEach(i => {
+          const s = L.seats[i];
+          html += `<circle class="ov" data-p="${p}" cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${L.sr.toFixed(2)}" fill="url(#${p === 'VAC' ? 'fadeV' : 'fade'})"></circle>`;
+        });
+      }
+    }
+    over.innerHTML = html;
+  }
+}
+
+function verdict(cnt, N, maj) {
+  const arr = PARTIES.filter(p => p.id !== 'VAC' && cnt[p.id] > 0).sort((a, b) => cnt[b.id] - cnt[a.id]);
+  const top = arr[0], second = arr[1];
+  if (cnt[top.id] >= maj) return { main: `${top.name} majority`, sub: `${cnt[top.id]} of ${N} seats`, id: top.id };
+  if (second && cnt[second.id] === cnt[top.id]) return { main: 'No overall control', sub: `${top.name} and ${second.name} tied on ${cnt[top.id]}` };
+  return { main: 'No overall control', sub: `${top.name} largest party, ${maj - cnt[top.id]} short of a majority` };
+}
+
+function highlight(p) {
+  hemi.querySelectorAll('circle').forEach(c => c.classList.toggle('dim', !!p && c.dataset.p !== p));
+  $('bars').querySelectorAll('.row').forEach(r => r.classList.toggle('dim', !!p && r.dataset.p !== p));
+}
+
+function render() {
+  const cnt = counts(state.b, state.sc); currentCounts = cnt;
+  const N = sum(cnt), maj = Math.floor(N / 2) + 1;
+  const cur = counts(state.b, 0);
+  const allSorted = [...PARTIES].sort((a, b) => cnt[b.id] - cnt[a.id] || PARTIES.indexOf(a) - PARTIES.indexOf(b));
+  const sorted = allSorted.filter(p => cnt[p.id] > 0);
+
+  const up = state.sc === 0 ? (UP[state.b] || {}) : null;
+  currentUp = up || {};
+  const upN = up ? PARTIES.reduce((a, p) => a + Math.min(up[p.id] || 0, cnt[p.id]), 0) : 0;
+  drawHemi(hemi, cnt, N, up);
+  $('legend').classList.toggle('off', !up);
+  $('cN').textContent = N;
+  $('cL').textContent = `${maj} for a majority`;
+  hemi.setAttribute('aria-label', `${state.b}, ${(SCEN[state.sc].label + ' ' + SCEN[state.sc].sub).trim()}: ` + sorted.map(p => `${p.name} ${cnt[p.id]}`).join(', '));
+
+  $('state').innerHTML = SCEN[state.sc].label + (SCEN[state.sc].sub ? `<span class="sub">${SCEN[state.sc].sub}</span>` : '');
+  const v = verdict(cnt, N, maj);
+  $('verdict').innerHTML = `<span class="chip" style="background:${v.id ? `var(--${v.id.toLowerCase()})` : '#000'}">${v.main}</span><small>${v.sub}</small>`;
+
+  $('bars').innerHTML = `<div class="maj" style="--f:${maj / N}"><span>Majority ${maj}</span></div>` + allSorted.map(p => {
+    const zero = cnt[p.id] === 0;
+    const u = up ? Math.min(up[p.id] || 0, cnt[p.id]) : 0;
+    const c = zero ? 'var(--zero)' : `var(--${p.id.toLowerCase()})`;
+    return `<div class="row${zero ? ' zero' : ''}" data-p="${p.id}"><span class="name"><i class="sw" style="background:${c}"></i>${p.name}</span><span class="track"><b style="width:${(cnt[p.id] - u) / N * 100}%;background-color:${c}"></b>${u ? `<b class="st" style="width:${u / N * 100}%;background-color:${c}"></b>` : ''}</span><span class="val">${cnt[p.id]}</span></div>`;
+  }).join('');
+
+  $('admin').textContent = CONTROL[state.b] === 'Labour minority' ? 'This council is currently run by a Labour minority leadership.' : '';
+
+  const raw = DATA.scenarios[state.sc].data[state.b];
+  const halves = Object.keys(raw).filter(id => raw[id] % 1);
+  $('note').textContent = halves.length
+    ? `This scenario has half seats (${halves.map(id => PNAME[id] + ' ' + raw[id]).join(', ')}). They are rounded to whole seats here, with the extra seat going to the party that holds more today.`
+    : '';
+
+  document.querySelectorAll('.thumb').forEach(btn => {
+    const k = +btn.dataset.sc, c = counts(state.b, k), n = sum(c), vv = verdict(c, n, Math.floor(n / 2) + 1);
+    drawHemi(btn.querySelector('svg'), c, n);
+    const d = c.LAB - cur.LAB;
+    const delta = d === 0 ? 'no change' : (d > 0 ? '+' : '−') + Math.abs(d);
+    btn.querySelector('.t-stat').innerHTML = `<b>Labour ${c.LAB}</b> (${delta})<br><span>${vv.main}</span>`;
+    btn.classList.toggle('on', state.sc === k);
+    btn.querySelector('.pick').setAttribute('aria-pressed', state.sc === k);
+    btn.querySelector('.reset').classList.toggle('off', state.sc !== k);
+  });
+}
+
+/* controls */
+const sel = $('council');
+sel.innerHTML = DATA.boroughs.map(b => `<option value="${b}">${b}</option>`).join('');
+sel.value = state.b;
+sel.addEventListener('change', () => { state.b = sel.value; render(); });
+document.querySelectorAll('.thumb .pick').forEach(btn => btn.addEventListener('click', () => {
+  state.sc = +btn.closest('.thumb').dataset.sc; render();
+}));
+document.querySelectorAll('.thumb .reset').forEach(btn => btn.addEventListener('click', () => { state.sc = 0; render(); }));
+
+/* hover: highlight a party across seats and bars, tooltip on seats */
+function showTip(e, p) {
+  const u = Math.min(currentUp[p] || 0, currentCounts[p]);
+  tip.textContent = `${PNAME[p]} · ${currentCounts[p]} seat${currentCounts[p] === 1 ? '' : 's'}` + (u ? ` (${u} up for election)` : '');
+  tip.hidden = false;
+  tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY + 14) + 'px';
+}
+hemi.addEventListener('pointerover', e => { const p = e.target.dataset && e.target.dataset.p; if (p) { highlight(p); showTip(e, p); } });
+hemi.addEventListener('pointermove', e => { const p = e.target.dataset && e.target.dataset.p; if (p) showTip(e, p); });
+hemi.addEventListener('pointerout', e => { if (e.target.dataset && e.target.dataset.p) { highlight(null); tip.hidden = true; } });
+$('bars').addEventListener('pointerover', e => { const r = e.target.closest('.row'); if (r) highlight(r.dataset.p); });
+$('bars').addEventListener('pointerleave', () => highlight(null));
+
+render();
+</script>
+
+</body></html>
