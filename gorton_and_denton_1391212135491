@@ -1,0 +1,58 @@
+<!-- Datawrapper abstentions toggle (single chart): paste this whole block into your page or HTML embed -->
+<div class="dwt" id="dwt-abstentions-single">
+  <style>
+    .dwt { width: 100%; position: relative; display: grid; grid-template-columns: 100%; }
+    .dwt-set { grid-area: 1 / 1; align-self: start; min-width: 0; }
+    .dwt-controls { position: absolute; top: 8px; right: 8px; z-index: 2; padding: 4px 8px; background: #fff; color: #333; border-radius: 4px; }
+    .dwt-controls label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: 700 14px/1.4 system-ui, sans-serif; }
+    .dwt-controls input { margin: 0; width: 16px; height: 16px; cursor: pointer; accent-color: #d9085c; }
+    .dwt-set iframe { display: block; width: 0; min-width: 100%; border: none; margin: 0; }
+    .dwt-set.dwt-hidden { visibility: hidden; }
+  </style>
+
+  <div class="dwt-controls">
+    <label><input type="checkbox" class="dwt-toggle" autocomplete="off"> Show abstentions</label>
+  </div>
+
+  <!-- DEFAULT VIEW: without abstentions -->
+  <div class="dwt-set dwt-default">
+    <iframe title="Chart 1" scrolling="no" frameborder="0" height="400"
+      src="https://datawrapper.dwcdn.net/DMa2s/1/"></iframe>
+  </div>
+
+  <!-- TOGGLED VIEW: with abstentions -->
+  <div class="dwt-set dwt-abst dwt-hidden">
+    <iframe title="Chart 1, including abstentions" scrolling="no" frameborder="0" height="400"
+      src="https://datawrapper.dwcdn.net/lfZ3q/1/"></iframe>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.getElementById("dwt-abstentions-single");
+      var toggle = root.querySelector(".dwt-toggle");
+      var standard = root.querySelector(".dwt-default");
+      var abst = root.querySelector(".dwt-abst");
+
+      function update() {
+        standard.classList.toggle("dwt-hidden", toggle.checked);
+        abst.classList.toggle("dwt-hidden", !toggle.checked);
+      }
+      toggle.addEventListener("change", update);
+      update();
+
+      // Auto-resize: each Datawrapper iframe posts its height to the parent page
+      window.addEventListener("message", function (event) {
+        var heights = event.data && event.data["datawrapper-height"];
+        if (!heights) return;
+        var frames = root.querySelectorAll("iframe");
+        for (var id in heights) {
+          for (var i = 0; i < frames.length; i++) {
+            if (frames[i].contentWindow === event.source) {
+              frames[i].style.height = heights[id] + "px";
+            }
+          }
+        }
+      });
+    })();
+  </script>
+</div>
