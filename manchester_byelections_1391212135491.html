@@ -2,10 +2,11 @@
 <div class="dwt" id="dwt-abstentions">
   <style>
     .dwt { width: 100%; position: relative; }
-    .dwt-controls { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+    .dwt-controls { position: absolute; top: 8px; right: 8px; z-index: 2; padding: 4px 8px; background: #fff; color: #333; border-radius: 4px; }
     .dwt-controls label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: 14px/1.4 system-ui, sans-serif; }
     .dwt-controls input { margin: 0; width: 16px; height: 16px; cursor: pointer; }
-    .dwt-set iframe { display: block; width: 0; min-width: 100%; border: none; margin: 0 0 24px; }
+    .dwt-set iframe { display: block; width: 0; min-width: 100%; border: none; margin: 0; }
+    .dwt-set iframe + iframe { margin-top: -30px; }
     /* Hidden set keeps its full width, so its charts can still size themselves */
     .dwt-set.dwt-hidden { position: absolute; left: 0; top: 0; width: 100%; height: 0; overflow: hidden; visibility: hidden; }
   </style>
