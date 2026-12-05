@@ -6,7 +6,7 @@
     .dwt-controls label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: 14px/1.4 system-ui, sans-serif; }
     .dwt-controls input { margin: 0; width: 16px; height: 16px; cursor: pointer; }
     .dwt-set iframe { display: block; width: 0; min-width: 100%; border: none; margin: 0; }
-    .dwt-set iframe + iframe { margin-top: -30px; }
+    .dwt-set iframe + iframe { margin-top: -26px; position: relative; z-index: 1; background: #fff; }
     /* Hidden set keeps its full width, so its charts can still size themselves */
     .dwt-set.dwt-hidden { position: absolute; left: 0; top: 0; width: 100%; height: 0; overflow: hidden; visibility: hidden; }
   </style>
