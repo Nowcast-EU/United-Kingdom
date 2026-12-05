@@ -1,0 +1,66 @@
+<!-- Datawrapper abstentions toggle: paste this whole block into your page or HTML embed -->
+<div class="dwt" id="dwt-abstentions">
+  <style>
+    .dwt { width: 100%; position: relative; }
+    .dwt-controls { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+    .dwt-controls label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: 14px/1.4 system-ui, sans-serif; }
+    .dwt-controls input { margin: 0; width: 16px; height: 16px; cursor: pointer; }
+    .dwt-set iframe { display: block; width: 0; min-width: 100%; border: none; margin: 0 0 24px; }
+    /* Hidden set keeps its full width, so its charts can still size themselves */
+    .dwt-set.dwt-hidden { position: absolute; left: 0; top: 0; width: 100%; height: 0; overflow: hidden; visibility: hidden; }
+  </style>
+
+  <div class="dwt-controls">
+    <label><input type="checkbox" class="dwt-toggle" autocomplete="off"> Show abstentions</label>
+  </div>
+
+  <!-- DEFAULT VIEW: without abstentions -->
+  <div class="dwt-set dwt-default">
+    <!-- REPLACE src, title and height: chart 1 -->
+    <iframe title="Chart 1" scrolling="no" frameborder="0" height="400"
+      src="https://datawrapper.dwcdn.net/NVYkf/2/"></iframe>
+    <!-- REPLACE src, title and height: chart 2 -->
+    <iframe title="Chart 2" scrolling="no" frameborder="0" height="400"
+      src="https://datawrapper.dwcdn.net/0P4A3/1/"></iframe>
+  </div>
+
+  <!-- TOGGLED VIEW: with abstentions -->
+  <div class="dwt-set dwt-abst dwt-hidden">
+    <!-- REPLACE src, title and height: chart 3 -->
+    <iframe title="Chart 1, including abstentions" scrolling="no" frameborder="0" height="400"
+      src="https://datawrapper.dwcdn.net/PLACEHOLDER_3/1/"></iframe>
+    <!-- REPLACE src, title and height: chart 4 -->
+    <iframe title="Chart 2, including abstentions" scrolling="no" frameborder="0" height="400"
+      src="https://datawrapper.dwcdn.net/PLACEHOLDER_4/1/"></iframe>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.getElementById("dwt-abstentions");
+      var toggle = root.querySelector(".dwt-toggle");
+      var standard = root.querySelector(".dwt-default");
+      var abst = root.querySelector(".dwt-abst");
+
+      function update() {
+        standard.classList.toggle("dwt-hidden", toggle.checked);
+        abst.classList.toggle("dwt-hidden", !toggle.checked);
+      }
+      toggle.addEventListener("change", update);
+      update();
+
+      // Auto-resize: each Datawrapper iframe posts its height to the parent page
+      window.addEventListener("message", function (event) {
+        var heights = event.data && event.data["datawrapper-height"];
+        if (!heights) return;
+        var frames = root.querySelectorAll("iframe");
+        for (var id in heights) {
+          for (var i = 0; i < frames.length; i++) {
+            if (frames[i].contentWindow === event.source) {
+              frames[i].style.height = heights[id] + "px";
+            }
+          }
+        }
+      });
+    })();
+  </script>
+</div>
