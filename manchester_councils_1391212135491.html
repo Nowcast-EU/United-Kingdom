@@ -104,6 +104,10 @@ select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); o
 .note { margin-top: 10px; font-size: .75rem; color: var(--muted); }
 .note:empty { display: none; }
 
+  .source { margin-top: 10px; font-size: .75rem; color: var(--muted); }
+.source a { color: inherit; text-decoration: underline; }
+.source a:hover { color: var(--accent); }
+
 /* scenarios panel */
 .reset.off, .legend.off { visibility: hidden; }
 h2 { font: 600 1.05rem var(--font-head); margin: 0; }
@@ -163,6 +167,7 @@ h2 { font: 600 1.05rem var(--font-head); margin: 0; }
       <div class="state" id="state"></div>
       <div class="verdict" id="verdict"></div>
       <div class="bars" id="bars"></div>
+      <div class="source">Source: <a href="https://opencouncildata.co.uk" target="_blank" rel="noopener">Open Council Data</a></div>
       <div class="note" id="admin"></div>
       <div class="note" id="note"></div>
     </div>
