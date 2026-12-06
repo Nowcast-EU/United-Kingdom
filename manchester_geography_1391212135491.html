@@ -855,42 +855,15 @@ function yAxisTitle(){
     : `${PARTIES[state.party].name} swing, ${periodLabel()} (percentage points)`;
 }
 
-const SOURCES = {
-  y: {
-    '2024':     {label:'ADD SOURCE (2024)', url:''},
-    '2026':     {label:'ADD SOURCE (2026)', url:''},
-    ME:         {label:'ADD SOURCE (ME)', url:''},
-  },
-  x: {
-    flat:     {label:'ADD SOURCE', url:''},
-    house:    {label:'ADD SOURCE', url:''},
-    outright: {label:'ADD SOURCE', url:''},
-    mortgage: {label:'ADD SOURCE', url:''},
-    social:   {label:'ADD SOURCE', url:''},
-    private:  {label:'ADD SOURCE', url:''},
-    density:    {label:'ADD SOURCE (density)', url:''},
-    prox:       {label:'ADD SOURCE (prox)', url:''},
-    depriv:     {label:'ADD SOURCE (depriv)', url:''},
-    a1524:      {label:'ADD SOURCE (a1524)', url:''},
-    a2539:      {label:'ADD SOURCE (a2539)', url:''},
-    a4064:      {label:'ADD SOURCE (a4064)', url:''},
-    a65:        {label:'ADD SOURCE (a65)', url:''},
-    white:      {label:'ADD SOURCE (white)', url:''},
-    black:      {label:'ADD SOURCE (black)', url:''},
-    asian:      {label:'ADD SOURCE (asian)', url:''},
-    mixed:      {label:'ADD SOURCE (mixed)', url:''},
-    christian:  {label:'ADD SOURCE (christian)', url:''},
-    muslim:     {label:'ADD SOURCE (muslim)', url:''},
-    noreligion: {label:'ADD SOURCE (noreligion)', url:''},
-    noqual:     {label:'ADD SOURCE (noqual)', url:''},
-    highqual:   {label:'ADD SOURCE (highqual)', url:''},
-  }
-};
+const SOURCES = [
+  {label:'Returning officer(s)',  url:''},
+  {label:'Britain Elects',        url:'https://britainelects.substack.com/p/catch-up-greater-manchester-mayoral'},
+  {label:'Election Maps UK',      url:'https://electionmaps.uk/'},
+  {label:'ONS Census profile builder', url:'https://www.ons.gov.uk/visualisations/customprofiles/draw/'}
+];
+
 function updateSource(){
-  const p = PERIODS[state.metric].find(o=>o.id===state.period);
-  const parts = [p.a, p.b].filter(Boolean).map(k=>SOURCES.y[k]).concat(state.xvar==='pshare' ? SOURCES.y[state.xel] : SOURCES.x[state.xvar]);
-  const unique = [...new Map(parts.map(s=>[s.label, s])).values()];
-  $('source').innerHTML = 'Source: ' + unique.map(s =>
+  $('source').innerHTML = 'Source: ' + SOURCES.map(s =>
     s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${s.label}</a>` : s.label
   ).join('; ');
 }
@@ -999,7 +972,6 @@ hs.data = state.hi>=0 ? [pts.find(p=>p.i===state.hi)] : [];
   $('note').textContent = note; $('note').className = 'note'+(warn?' warn':'');
 
   chart.update();
-  updateSource();
   $('party').style.borderBottomColor = col;
   ddRefreshAll();
   postHeight();
@@ -1183,6 +1155,7 @@ $('colourWin').onchange = e=>{ state.colourByWin = e.target.checked; update(); }
 $('scalePop').checked = state.scalePop;
 $('scalePop').onchange = e=>{ state.scalePop = e.target.checked; update(); };
 ddInit(['party','metric','period','xvar']);
+updateSource();
 update();
 </script>
 </body>
