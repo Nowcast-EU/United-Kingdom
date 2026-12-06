@@ -39,7 +39,7 @@ body {
 }
 .c-chart { grid-area: chart; min-width: 0; }
 /* The right column takes its height from the left, so wrapping text there never changes the panel height. */
-.c-side { grid-area: side; min-width: 0; align-self: stretch; contain: size; }
+.c-side { grid-area: side; min-width: 0; align-self: stretch; contain: size; position: relative; }
 .c-scen { grid-area: scen; min-width: 0; border-top: 1px solid var(--line); padding-top: 18px; align-self: start; }
 .hemi { display: block; width: 100%; height: auto; }
 .seat { transition: fill .25s, opacity .15s, stroke .25s; }
@@ -104,12 +104,12 @@ select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); o
 .note { margin-top: 10px; font-size: .75rem; color: var(--muted); }
 .note:empty { display: none; }
 
+  .logo-link { position: absolute; right: 0; bottom: 0; display: block; }
+.logo { display: block; height: 24px; width: auto; }
+
   .source { margin-top: 10px; font-size: .75rem; color: var(--muted); }
 .source a { color: inherit; text-decoration: underline; }
 .source a:hover { color: var(--accent); }
-
-  .logo-row { display: flex; justify-content: flex-end; }
-.logo { height: 24px; width: auto; display: block; }
 
 /* scenarios panel */
 .reset.off, .legend.off { visibility: hidden; }
@@ -173,6 +173,7 @@ h2 { font: 600 1.05rem var(--font-head); margin: 0; }
       <div class="source">Source: <a href="https://opencouncildata.co.uk" target="_blank" rel="noopener">Open Council Data</a></div>
       <div class="note" id="admin"></div>
       <div class="note" id="note"></div>
+      <a class="logo-link" href="https://nowcast.uk/TheMillLogo.png" target="_blank" rel="noopener"><img class="logo" src="https://nowcast.uk/TheMillLogo.png" alt="The Mill"></a>
     </div>
 
     <div class="c-scen" role="group" aria-label="Labour scenarios">
@@ -185,9 +186,6 @@ h2 { font: 600 1.05rem var(--font-head); margin: 0; }
     </div>
     </div>
   </section>
-  <div class="logo-row">
-    <a href="https://www.nowcast.uk/TheMillLogo.png" target="_blank" rel="noopener"><img class="logo" src="https://www.nowcast.uk/TheMillLogo.png" alt="The Mill"></a>
-  </div>
 </div>
 <div class="tip" id="tip" hidden></div>
 
