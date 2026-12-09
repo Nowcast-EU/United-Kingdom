@@ -6108,6 +6108,7 @@ const ciChart = new Chart(ciCtx, {
     indexAxis: 'y',
     responsive: true,
     maintainAspectRatio: false,
+    devicePixelRatio: 2,
     onClick(event, activeElements, chart) {
       if (clickIsWithinConfidenceTooltip(event, chart)) return;
 
