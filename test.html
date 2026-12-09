@@ -205,6 +205,11 @@
     font-size:0.78rem;cursor:pointer;background:var(--panel);color:var(--ink);
   }
   .party-chip.active{color:#fff;border-color:transparent;}
+  .party-chip:disabled{
+    filter:grayscale(1);
+    opacity:0.5;
+    cursor:not-allowed;
+  }
 
   .run-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
   .run-row input[type=number]{
@@ -544,9 +549,9 @@
 <div class="chart-controls">
 
   <div class="tabs">
-    <button class="tab-btn" data-view="ci">Confidence</button>
+    <button class="tab-btn active" data-view="ci">Confidence</button>
     <span class="tab-divider"></span>
-    <button class="tab-btn active" data-view="hist">Histogram</button>
+    <button class="tab-btn" data-view="hist">Histogram</button>
   </div>
 
   <div class="party-select" id="partyChips"></div>
@@ -557,11 +562,11 @@
 
   <div class="main-panel">
 
-    <div class="panel" id="ci-panel" style="display:none;">
+    <div class="panel" id="ci-panel">
       <div class="chart-box tall"><canvas id="ciChart"></canvas></div>
     </div>
 
-    <div class="panel" id="hist-panel">
+    <div class="panel" id="hist-panel" style="display:none;">
       <div class="chart-box"><canvas id="histChart"></canvas></div>
     </div>
 
@@ -5822,6 +5827,29 @@ function confidenceSegmentHeightScale(segment) {
       (segment.percentage - minimum) / percentageRange;
 }
 
+let pinnedConfidenceDataIndex = null;
+
+function hideConfidenceTooltip(chart) {
+  const tooltipEl = chart.canvas.parentElement
+    .querySelector('.confidence-tooltip');
+  if (!tooltipEl) return;
+
+  tooltipEl.style.opacity = '0';
+  tooltipEl.setAttribute('aria-hidden', 'true');
+}
+
+function clickIsWithinConfidenceTooltip(event, chart) {
+  const tooltipEl = chart.canvas.parentElement
+    .querySelector('.confidence-tooltip');
+  const bounds = tooltipEl && tooltipEl.getBoundingClientRect();
+  const nativeEvent = event.native || event;
+  return Boolean(bounds && nativeEvent &&
+    nativeEvent.clientX >= bounds.left &&
+    nativeEvent.clientX <= bounds.right &&
+    nativeEvent.clientY >= bounds.top &&
+    nativeEvent.clientY <= bounds.bottom);
+}
+
 function renderConfidenceTooltip({ chart, tooltip }) {
   const container = chart.canvas.parentElement;
   let tooltipEl = container.querySelector('.confidence-tooltip');
@@ -5834,11 +5862,19 @@ function renderConfidenceTooltip({ chart, tooltip }) {
     container.appendChild(tooltipEl);
   }
 
-  const dataPoint = tooltip.dataPoints &&
-    tooltip.dataPoints.find(point => point.dataset.label === 'Seat-range density');
-  if (!tooltip.opacity || !dataPoint) {
-    tooltipEl.style.opacity = '0';
-    tooltipEl.setAttribute('aria-hidden', 'true');
+  const dataPoint = pinnedConfidenceDataIndex === null
+    ? tooltip.dataPoints &&
+      tooltip.dataPoints.find(point =>
+        point.dataset.label === 'Seat-range density')
+    : {
+      datasetIndex: 0,
+      dataIndex: pinnedConfidenceDataIndex,
+      raw: chart.data.datasets[0].data[pinnedConfidenceDataIndex],
+    };
+  if (!dataPoint || (
+    pinnedConfidenceDataIndex === null && !tooltip.opacity
+  )) {
+    hideConfidenceTooltip(chart);
     return;
   }
 
@@ -6052,6 +6088,20 @@ const ciChart = new Chart(ciCtx, {
     indexAxis: 'y',
     responsive: true,
     maintainAspectRatio: false,
+    onClick(event, activeElements, chart) {
+      if (clickIsWithinConfidenceTooltip(event, chart)) return;
+
+      const clickedSegment = activeElements.find(
+        element => element.datasetIndex === 0
+      );
+      if (clickedSegment) {
+        pinnedConfidenceDataIndex = clickedSegment.index;
+        renderConfidenceTooltip({ chart, tooltip: chart.tooltip });
+      } else {
+        pinnedConfidenceDataIndex = null;
+        hideConfidenceTooltip(chart);
+      }
+    },
     scales: {
       x: {
         min: 0,
@@ -6087,6 +6137,17 @@ const ciChart = new Chart(ciCtx, {
       }
     },
   },
+});
+
+document.addEventListener('click', event => {
+  if (pinnedConfidenceDataIndex === null ||
+      ciChart.canvas.contains(event.target) ||
+      clickIsWithinConfidenceTooltip(event, ciChart)) {
+    return;
+  }
+
+  pinnedConfidenceDataIndex = null;
+  hideConfidenceTooltip(ciChart);
 });
 
 // ============================================================
@@ -6273,12 +6334,14 @@ y: {
 // PARTY CHIPS (for histogram view)
 // ============================================================
 const chipWrap = document.getElementById('partyChips');
+const initialPartyView = document.querySelector('.tab-btn.active').dataset.view;
 PARTIES.forEach(p => {
   const chip = document.createElement('button');
   chip.className = 'party-chip' + (p.key === activeParty ? ' active' : '');
   chip.textContent = p.label;
   chip.style.background = p.key === activeParty ? p.color : '';
   chip.dataset.key = p.key;
+  chip.disabled = initialPartyView !== 'hist';
   chip.addEventListener('click', () => {
     activeParty = p.key;
     document.querySelectorAll('.party-chip').forEach(c => {
@@ -6308,6 +6371,9 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
       view === 'hist' ? '' : 'none';
 
    document.getElementById('partyChips').style.display = '';
+    chipWrap.querySelectorAll('.party-chip').forEach(chip => {
+      chip.disabled = view !== 'hist';
+    });
 
     if (view === 'hist') renderHistogram();
 
