@@ -5685,6 +5685,7 @@ let activeParty = PARTIES[0].key;
 const ciCtx = document.getElementById('ciChart').getContext('2d');
 const CONFIDENCE_BIN_SIZE = 5;
 const CONFIDENCE_BIN_COUNT = 400 / CONFIDENCE_BIN_SIZE;
+const DESKTOP_CONFIDENCE_CHART_WIDTH = 862;
 const confidenceBins = Array.from({ length: CONFIDENCE_BIN_COUNT }, (_, index) => ({
   from: index * CONFIDENCE_BIN_SIZE,
   to: (index + 1) * CONFIDENCE_BIN_SIZE,
@@ -5948,15 +5949,34 @@ function renderConfidenceTooltip({ chart, tooltip }) {
   const segmentCenterX = canvasOffsetX + (barBounds.x + barBounds.base) / 2;
   const segmentTop = canvasOffsetY + barBounds.y - barBounds.height / 2;
   const segmentBottom = canvasOffsetY + barBounds.y + barBounds.height / 2;
-  const maxLeft = Math.max(0, container.clientWidth - tooltipEl.offsetWidth);
-  const left = Math.max(0, Math.min(
-    segmentCenterX - tooltipEl.offsetWidth / 2,
-    maxLeft
-  ));
   const pointerLength = 9;
   const pointerGap = 5;
-  const verticalOffset = pointerLength + pointerGap;
-  const requiredSpace = tooltipEl.offsetHeight + verticalOffset;
+  const isMobile = window.innerWidth <= 700;
+  const availableWidth = Math.max(1, container.clientWidth - 16);
+  const availableHeight = Math.max(1, container.clientHeight - 16);
+  const desktopProportionScale =
+    container.clientWidth / DESKTOP_CONFIDENCE_CHART_WIDTH;
+  const tooltipScale = isMobile
+    ? Math.min(
+      desktopProportionScale,
+      availableWidth / tooltipEl.offsetWidth,
+      availableHeight /
+        (tooltipEl.offsetHeight + pointerLength + pointerGap)
+    )
+    : 1;
+  tooltipEl.style.transformOrigin = 'top left';
+  tooltipEl.style.transform = tooltipScale < 1
+    ? `scale(${tooltipScale})`
+    : '';
+  const tooltipWidth = tooltipEl.offsetWidth * tooltipScale;
+  const tooltipHeight = tooltipEl.offsetHeight * tooltipScale;
+  const maxLeft = Math.max(0, container.clientWidth - tooltipWidth);
+  const left = Math.max(0, Math.min(
+    segmentCenterX - tooltipWidth / 2,
+    maxLeft
+  ));
+  const verticalOffset = (pointerLength + pointerGap) * tooltipScale;
+  const requiredSpace = tooltipHeight + verticalOffset;
   const spaceAbove = segmentTop;
   const spaceBelow = container.clientHeight - segmentBottom;
   let placeAbove;
@@ -5969,15 +5989,15 @@ function renderConfidenceTooltip({ chart, tooltip }) {
   } else {
     placeAbove = spaceAbove > spaceBelow;
   }
-  const maxTop = Math.max(0, container.clientHeight - tooltipEl.offsetHeight);
+  const maxTop = Math.max(0, container.clientHeight - tooltipHeight);
   const top = Math.max(0, Math.min(
     placeAbove
-      ? segmentTop - tooltipEl.offsetHeight - verticalOffset
+      ? segmentTop - tooltipHeight - verticalOffset
       : segmentBottom + verticalOffset,
     maxTop
   ));
   const pointerX = Math.max(10, Math.min(
-    segmentCenterX - left,
+    (segmentCenterX - left) / tooltipScale,
     tooltipEl.offsetWidth - 10
   ));
   tooltipEl.classList.toggle('points-top', !placeAbove);
@@ -6005,8 +6025,8 @@ const ciChart = new Chart(ciCtx, {
         hoverBackgroundColor: confidenceSegmentColor,
         borderColor: '#ffffff',
         hoverBorderColor: '#ffffff',
-        borderWidth: 1,
-        hoverBorderWidth: 1,
+        borderWidth: () => window.innerWidth <= 700 ? 0.5 : 1,
+        hoverBorderWidth: () => window.innerWidth <= 700 ? 0.5 : 1,
         borderSkipped: false,
         order: 1,
       },
@@ -6180,6 +6200,11 @@ const histCtx = document.getElementById('histChart').getContext('2d');
 let histChart;
 
 function renderHistogram() {
+  if (!histChart &&
+      document.getElementById('hist-panel').style.display === 'none') {
+    return;
+  }
+
   const stats = partyStats[activeParty];
   const partyColor = PARTIES.find(p => p.key === activeParty).color;
   const bins = buildBins(stats.sorted, 40);
