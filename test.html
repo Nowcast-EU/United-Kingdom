@@ -227,8 +227,6 @@
     width:190px;
     padding:4px 0 0;
     border:1px solid #000000;
-    border-left-width:2px;
-    border-bottom-width:2px;
     border-radius:2px;
     background:var(--bg);
     box-shadow:0 4px 12px rgba(0,0,0,.14);
@@ -5722,6 +5720,12 @@ const maxConfidencePercentageByParty = Object.fromEntries(PARTIES.map(p => [
     bin.counts[p.key] / SIMULATIONS.length * 100
   )),
 ]));
+const minConfidencePercentageByParty = Object.fromEntries(PARTIES.map(p => [
+  p.key,
+  Math.min(...confidenceBins
+    .filter(bin => bin.counts[p.key] > 0)
+    .map(bin => bin.counts[p.key] / SIMULATIONS.length * 100)),
+]));
 
 function hexToHsl(color) {
   const [r, g, b] = color.slice(1).match(/.{2}/g)
@@ -5808,6 +5812,16 @@ const confidenceSegments = confidenceBins.flatMap(bin => PARTIES.map(p => {
   };
 })).filter(Boolean);
 
+function confidenceSegmentHeightScale(segment) {
+  const minimum = minConfidencePercentageByParty[segment.partyKey];
+  const maximum = maxConfidencePercentageByParty[segment.partyKey];
+  const percentageRange = maximum - minimum;
+  return percentageRange === 0
+    ? 1
+    : 0.5 + 0.5 *
+      (segment.percentage - minimum) / percentageRange;
+}
+
 function renderConfidenceTooltip({ chart, tooltip }) {
   const container = chart.canvas.parentElement;
   let tooltipEl = container.querySelector('.confidence-tooltip');
@@ -5829,10 +5843,13 @@ function renderConfidenceTooltip({ chart, tooltip }) {
   }
 
   const segment = dataPoint.raw;
+  const chance = segment.percentage < 0.1
+    ? '<0.1%'
+    : `${segment.percentage.toFixed(1)}%`;
   const heading = document.createElement('div');
   heading.className = 'confidence-tooltip-range';
   heading.textContent =
-    `${segment.from}–${segment.to} seats · ${segment.percentage.toFixed(1)}% chance`;
+    `${segment.from}–${segment.to} seats · ${chance} chance`;
 
   const table = document.createElement('table');
   table.className = 'run-table';
@@ -5946,6 +5963,7 @@ const ciChart = new Chart(ciCtx, {
         label: 'Seat-range density',
         data: confidenceSegments,
         grouped: false,
+        categoryPercentage: 0.8,
         barPercentage: 0.9,
         backgroundColor: confidenceSegmentColor,
         hoverBackgroundColor: confidenceSegmentColor,
@@ -5982,6 +6000,54 @@ const ciChart = new Chart(ciCtx, {
       },
     ],
   },
+  plugins: [{
+    id: 'confidence-segment-hover',
+    beforeDatasetDraw(chart, args) {
+      if (args.index !== 0) return;
+
+      const yScale = chart.scales.y;
+      const categoryStep = Math.abs(
+        yScale.getPixelForValue(PARTIES[1].key) -
+        yScale.getPixelForValue(PARTIES[0].key)
+      );
+      const dataset = chart.data.datasets[args.index];
+      const defaultHeight =
+        categoryStep * dataset.categoryPercentage * dataset.barPercentage;
+
+      args.meta.data.forEach((bar, index) => {
+        bar.height = defaultHeight *
+          confidenceSegmentHeightScale(dataset.data[index]);
+      });
+    },
+    afterDatasetDraw(chart, args) {
+      if (args.index !== 0) return;
+
+      const activeElement = chart.getActiveElements().find(
+        element => element.datasetIndex === args.index
+      );
+      if (!activeElement) return;
+
+      const bar = activeElement.element;
+      const { x, y, base, height } = bar;
+      const { backgroundColor, borderColor, borderWidth } = bar.options;
+      const context = chart.ctx;
+
+      context.save();
+      context.fillStyle = backgroundColor;
+      context.strokeStyle = borderColor;
+      context.lineWidth = borderWidth;
+      context.beginPath();
+      context.rect(
+        Math.min(base, x),
+        y - height / 2 - 2,
+        Math.abs(x - base),
+        height + 4
+      );
+      context.fill();
+      if (borderWidth) context.stroke();
+      context.restore();
+    },
+  }],
   options: {
     indexAxis: 'y',
     responsive: true,
@@ -6057,6 +6123,42 @@ function renderHistogram() {
   const partyColor = PARTIES.find(p => p.key === activeParty).color;
   const bins = buildBins(stats.sorted, 40);
   const labels = bins.map(b => Math.round(b.from));
+  const histogramData = bins.map(b => ({
+    x: (b.from + b.to) / 2,
+    y: b.count / SIMULATIONS.length * 100,
+  }));
+  const peakPercentage = Math.max(...histogramData.map(point => point.y));
+  const yAxisMax = Math.min(100, Math.max(1, peakPercentage * 1.3));
+  const labelPadding = 6;
+  const labelGap = 8;
+  const runLabelContent = selectedRun ? [
+    `Run: #${selectedRun.run}`,
+    `${selectedRun[activeParty]} seats`,
+  ] : [];
+  let runLabelXAdjust = 0;
+  if (selectedRun) {
+    const labelFont = Chart.helpers.toFont({ size: 10, weight: 'bold' });
+    const originalFont = histCtx.font;
+    histCtx.font = labelFont.string;
+    const labelTextWidth = Math.max(
+      ...runLabelContent.map(text => histCtx.measureText(text).width)
+    );
+    histCtx.font = originalFont;
+
+    const chartArea = histChart && histChart.chartArea.width
+      ? histChart.chartArea
+      : null;
+    const markerX = chartArea
+      ? histChart.scales.x.getPixelForValue(selectedRun[activeParty])
+      : null;
+    const labelWidth = labelTextWidth + labelPadding * 2;
+    const spaceRight = chartArea ? chartArea.right - markerX : Infinity;
+    const spaceLeft = chartArea ? markerX - chartArea.left : 0;
+    const labelToRight =
+      spaceRight >= labelWidth + labelGap || spaceRight >= spaceLeft;
+    runLabelXAdjust = (labelToRight ? 1 : -1) *
+      (labelTextWidth / 2 + labelGap);
+  }
 
   let highlightIdx = -1;
   if (selectedRun) {
@@ -6087,19 +6189,17 @@ const annotation = {
       borderWidth: 1.5,
 label: {
   display: true,
-content: [
-  `Run: #${String(selectedRun.run).padEnd(8, ' ')}`,
-  `${selectedRun[activeParty]} seats`
-],
+content: runLabelContent,
   position: 'end',
   backgroundColor: 'transparent',
   color: '#000000',
   font: {
     size: 10
   },
+  padding: labelPadding,
   textAlign: 'left',
 
-  xAdjust: 36,
+  xAdjust: runLabelXAdjust,
   yAdjust: -10,
   xAlign: 'left',
   yAlign: 'bottom',
@@ -6110,12 +6210,11 @@ content: [
 
   if (histChart) {
 histChart.data.labels = labels;
-histChart.data.datasets[0].data = bins.map(b => ({
-  x: (b.from + b.to) / 2,
-  y: b.count
-}));
+histChart.data.datasets[0].data = histogramData;
     histChart.data.datasets[0].backgroundColor = colors;
     histChart.options.plugins.annotation.annotations = annotation;
+    histChart.options.scales.y.max = yAxisMax === 100 ? 100 : undefined;
+    histChart.options.scales.y.suggestedMax = yAxisMax;
     histChart.update();
     return;
   }
@@ -6126,10 +6225,7 @@ histChart.data.datasets[0].data = bins.map(b => ({
       labels,
 datasets: [{
   label: `${PARTIES.find(p => p.key === activeParty).label} seats (distribution)`,
-data: bins.map(b => ({
-  x: (b.from + b.to) / 2,
-  y: b.count
-})),
+data: histogramData,
   backgroundColor: colors,
   borderColor: '#fff',
   borderWidth: 1,
@@ -6153,11 +6249,12 @@ x: {
 },
 y: {
   beginAtZero: true,
-  suggestedMax: 100,
+  max: yAxisMax === 100 ? 100 : undefined,
+  suggestedMax: yAxisMax,
   grid: { display: false },
   ticks: {
     callback: function(value) {
-      return (value / 10) + '%';
+      return `${Number(value.toFixed(1))}%`;
     }
   }
 },
