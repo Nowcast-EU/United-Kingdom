@@ -221,6 +221,72 @@
   table.run-table th, table.run-table td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);}
   table.run-table td.num{text-align:right;font-variant-numeric:tabular-nums;}
   .swatch{display:inline-block;width:6px;height:16px;border-radius:1px;margin-right:6px;vertical-align:middle;position:relative;top:-2px;}
+  .confidence-tooltip{
+    position:absolute;
+    z-index:20;
+    width:190px;
+    padding:4px 0 0;
+    border:1px solid #000000;
+    border-left-width:2px;
+    border-bottom-width:2px;
+    border-radius:2px;
+    background:var(--bg);
+    box-shadow:0 4px 12px rgba(0,0,0,.14);
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .08s ease-out;
+  }
+  .confidence-tooltip::before,
+  .confidence-tooltip::after{
+    content:'';
+    position:absolute;
+    left:var(--confidence-tooltip-pointer-x,50%);
+    width:0;
+    height:0;
+    transform:translateX(-50%);
+    border-left:6px solid transparent;
+    border-right:6px solid transparent;
+  }
+  .confidence-tooltip.points-top::before{
+    top:-9px;
+    border-bottom:9px solid #000000;
+  }
+  .confidence-tooltip.points-top::after{
+    top:-6px;
+    border-bottom:7px solid var(--bg);
+  }
+  .confidence-tooltip.points-bottom::before{
+    bottom:-9px;
+    border-top:9px solid #000000;
+  }
+  .confidence-tooltip.points-bottom::after{
+    bottom:-6px;
+    border-top:7px solid var(--bg);
+  }
+  .confidence-tooltip-range{
+    padding:4px 8px;
+    color:var(--muted);
+    font-size:0.75rem;
+    font-weight:500;
+    white-space:nowrap;
+  }
+  .confidence-tooltip table.run-table{
+    margin:0;
+    font-size:0.8rem;
+    table-layout:fixed;
+  }
+  .confidence-tooltip table.run-table th,
+  .confidence-tooltip table.run-table td{padding:4px;}
+  .confidence-tooltip table.run-table th:first-child,
+  .confidence-tooltip table.run-table td:first-child{padding-left:8px;}
+  .confidence-tooltip table.run-table th{font-weight:500;}
+  .confidence-tooltip table.run-table th.num{text-align:right;}
+  .confidence-tooltip-seat-range{
+    color:var(--muted);
+    font-size:0.75em;
+    font-weight:400;
+    white-space:nowrap;
+  }
 
   .note{color:var(--muted);font-size:0.8rem;margin-top:8px;}
   .placeholder{color:var(--muted);font-size:0.85rem;text-align:center;padding:20px 0;}
@@ -5588,14 +5654,11 @@ const PARTIES = [
 ];
 const TACTICAL_PARTIES = [...PARTIES, ...TACTICAL_EXTRA_PARTIES];
 
-// ============================================================
-// STATS HELPERS
-// ============================================================
 function percentile(sorted, p) {
   const idx = (sorted.length - 1) * p;
   const lo = Math.floor(idx), hi = Math.ceil(idx);
   if (lo === hi) return sorted[lo];
-  return sorted[lo] + (sorted[hi] - lo === 0 ? 0 : (sorted[hi] - sorted[lo]) * (idx - lo));
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
 }
 
 const partyStats = {};
@@ -5603,17 +5666,7 @@ PARTIES.forEach(p => {
   const vals = SIMULATIONS.map(r => r[p.key]).sort((a, b) => a - b);
 partyStats[p.key] = {
   sorted: vals,
-  p10: percentile(vals, 0.10),
-  p20: percentile(vals, 0.20),
-  p30: percentile(vals, 0.30),
-  p40: percentile(vals, 0.40),
   p50: percentile(vals, 0.50),
-  p60: percentile(vals, 0.60),
-  p70: percentile(vals, 0.70),
-  p80: percentile(vals, 0.80),
-  p90: percentile(vals, 0.90),
-  min: vals[0],
-  max: vals[vals.length - 1],
 };
 });
 
@@ -5624,189 +5677,350 @@ let selectedRun = {
 let activeParty = PARTIES[0].key;
 
 // ============================================================
-// CI CHART (horizontal floating bars + median tick + selected-run marker)
+// CI CHART (seat-range density segments + selected-run marker)
 // ============================================================
 const ciCtx = document.getElementById('ciChart').getContext('2d');
+const CONFIDENCE_BIN_SIZE = 5;
+const CONFIDENCE_BIN_COUNT = 400 / CONFIDENCE_BIN_SIZE;
+const confidenceBins = Array.from({ length: CONFIDENCE_BIN_COUNT }, (_, index) => ({
+  from: index * CONFIDENCE_BIN_SIZE,
+  to: (index + 1) * CONFIDENCE_BIN_SIZE,
+  counts: Object.fromEntries(PARTIES.map(p => [p.key, 0])),
+  seatTotals: Object.fromEntries(PARTIES.map(p => [
+    p.key,
+    Object.fromEntries(PARTIES.map(outcomeParty => [outcomeParty.key, 0])),
+  ])),
+  seatRanges: Object.fromEntries(PARTIES.map(p => [
+    p.key,
+    Object.fromEntries(PARTIES.map(outcomeParty => [
+      outcomeParty.key,
+      { min: Infinity, max: -Infinity },
+    ])),
+  ])),
+}));
+
+SIMULATIONS.forEach(run => {
+  PARTIES.forEach(p => {
+    const binIndex = Math.max(0, Math.min(
+      Math.floor(run[p.key] / CONFIDENCE_BIN_SIZE),
+      CONFIDENCE_BIN_COUNT - 1
+    ));
+    const bin = confidenceBins[binIndex];
+    bin.counts[p.key]++;
+    PARTIES.forEach(outcomeParty => {
+      bin.seatTotals[p.key][outcomeParty.key] += run[outcomeParty.key];
+      const range = bin.seatRanges[p.key][outcomeParty.key];
+      range.min = Math.min(range.min, run[outcomeParty.key]);
+      range.max = Math.max(range.max, run[outcomeParty.key]);
+    });
+  });
+});
+
+const maxConfidencePercentageByParty = Object.fromEntries(PARTIES.map(p => [
+  p.key,
+  Math.max(...confidenceBins.map(bin =>
+    bin.counts[p.key] / SIMULATIONS.length * 100
+  )),
+]));
+
+function hexToHsl(color) {
+  const [r, g, b] = color.slice(1).match(/.{2}/g)
+    .map(channel => parseInt(channel, 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  let hue = 0;
+  let saturation = 0;
+
+  if (delta) {
+    saturation = delta / (1 - Math.abs(2 * lightness - 1));
+    if (max === r) hue = (g - b) / delta + (g < b ? 6 : 0);
+    else if (max === g) hue = (b - r) / delta + 2;
+    else hue = (r - g) / delta + 4;
+    hue /= 6;
+  }
+
+  return { hue, saturation, lightness };
+}
+
+function hslToRgb({ hue, saturation, lightness }) {
+  const q = lightness < 0.5
+    ? lightness * (1 + saturation)
+    : lightness + saturation - lightness * saturation;
+  const p = 2 * lightness - q;
+  const hueToChannel = value => {
+    const t = ((value % 1) + 1) % 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+
+  return [hueToChannel(hue + 1 / 3), hueToChannel(hue), hueToChannel(hue - 1 / 3)]
+    .map(channel => Math.round(channel * 255));
+}
+
+function confidenceColor(color, percentage, partyMaxPercentage) {
+  const party = hexToHsl(color);
+  const frequency = Math.pow(percentage / partyMaxPercentage, 0.7);
+  const minimumLightness = 0.92;
+  const maximumLightness = party.lightness * 0.88;
+  const minimumSaturation = party.saturation * 0.8;
+  const maximumSaturation = Math.min(1, party.saturation + 0.1);
+
+  return `rgb(${hslToRgb({
+    hue: party.hue,
+    saturation: minimumSaturation + (maximumSaturation - minimumSaturation) * frequency,
+    lightness: minimumLightness + (maximumLightness - minimumLightness) * frequency,
+  }).join(', ')})`;
+}
+
+function confidenceSegmentColor(context) {
+  const segment = context.raw;
+  return segment
+    ? confidenceColor(segment.partyColor, segment.percentage, segment.partyMaxPercentage)
+    : 'transparent';
+}
+
+const confidenceSegments = confidenceBins.flatMap(bin => PARTIES.map(p => {
+  const count = bin.counts[p.key];
+  if (!count) return null;
+
+  return {
+    x: [bin.from, bin.to],
+    y: p.key,
+    from: bin.from,
+    to: bin.to,
+    count,
+    percentage: count / SIMULATIONS.length * 100,
+    partyLabel: p.label,
+    averageSeats: PARTIES.map(outcomeParty => ({
+      partyKey: outcomeParty.key,
+      partyLabel: outcomeParty.label,
+      partyColor: outcomeParty.color,
+      seats: bin.seatTotals[p.key][outcomeParty.key] / count,
+      seatRange: bin.seatRanges[p.key][outcomeParty.key],
+    })),
+    partyMaxPercentage: maxConfidencePercentageByParty[p.key],
+    partyKey: p.key,
+    partyColor: p.color,
+  };
+})).filter(Boolean);
+
+function renderConfidenceTooltip({ chart, tooltip }) {
+  const container = chart.canvas.parentElement;
+  let tooltipEl = container.querySelector('.confidence-tooltip');
+
+  if (!tooltipEl) {
+    tooltipEl = document.createElement('div');
+    tooltipEl.className = 'confidence-tooltip';
+    tooltipEl.setAttribute('role', 'tooltip');
+    tooltipEl.setAttribute('aria-hidden', 'true');
+    container.appendChild(tooltipEl);
+  }
+
+  const dataPoint = tooltip.dataPoints &&
+    tooltip.dataPoints.find(point => point.dataset.label === 'Seat-range density');
+  if (!tooltip.opacity || !dataPoint) {
+    tooltipEl.style.opacity = '0';
+    tooltipEl.setAttribute('aria-hidden', 'true');
+    return;
+  }
+
+  const segment = dataPoint.raw;
+  const heading = document.createElement('div');
+  heading.className = 'confidence-tooltip-range';
+  heading.textContent =
+    `${segment.from}–${segment.to} seats · ${segment.percentage.toFixed(1)}% chance`;
+
+  const table = document.createElement('table');
+  table.className = 'run-table';
+  const columnGroup = document.createElement('colgroup');
+  ['39%', '26%', '35%'].forEach(width => {
+    const column = document.createElement('col');
+    column.style.width = width;
+    columnGroup.appendChild(column);
+  });
+  table.appendChild(columnGroup);
+  const tableHead = document.createElement('thead');
+  const headingRow = document.createElement('tr');
+  const partyHeading = document.createElement('th');
+  partyHeading.textContent = 'Party';
+  const seatsHeading = document.createElement('th');
+  seatsHeading.className = 'num';
+  seatsHeading.textContent = 'Seats';
+  const rangeHeading = document.createElement('th');
+  rangeHeading.textContent = 'Range';
+  headingRow.append(partyHeading, seatsHeading, rangeHeading);
+  tableHead.appendChild(headingRow);
+
+  const tableBody = document.createElement('tbody');
+  segment.averageSeats
+    .slice()
+    .sort((a, b) => b.seats - a.seats)
+    .forEach(result => {
+      const row = document.createElement('tr');
+      const partyCell = document.createElement('td');
+      const swatch = document.createElement('span');
+      swatch.className = 'swatch';
+      swatch.style.backgroundColor = result.partyColor;
+      partyCell.append(swatch, document.createTextNode(result.partyKey));
+
+      const seatsCell = document.createElement('td');
+      seatsCell.className = 'num';
+      seatsCell.textContent = String(Math.ceil(result.seats - 1e-9));
+      const rangeCell = document.createElement('td');
+      const range = document.createElement('span');
+      range.className = 'confidence-tooltip-seat-range';
+      range.textContent = segment.count === 1
+        ? 'N/A'
+        : `${result.seatRange.min}-${result.seatRange.max}`;
+      rangeCell.appendChild(range);
+      row.append(partyCell, seatsCell, rangeCell);
+      tableBody.appendChild(row);
+    });
+
+  table.append(tableHead, tableBody);
+  tooltipEl.replaceChildren(heading, table);
+  tooltipEl.setAttribute('aria-hidden', 'false');
+  tooltipEl.style.opacity = '1';
+
+  const canvasBounds = chart.canvas.getBoundingClientRect();
+  const containerBounds = container.getBoundingClientRect();
+  const bar = chart.getDatasetMeta(dataPoint.datasetIndex).data[dataPoint.dataIndex];
+  const barBounds = bar.getProps(['x', 'base', 'y', 'height'], true);
+  const canvasOffsetX = canvasBounds.left - containerBounds.left;
+  const canvasOffsetY = canvasBounds.top - containerBounds.top;
+  const segmentCenterX = canvasOffsetX + (barBounds.x + barBounds.base) / 2;
+  const segmentTop = canvasOffsetY + barBounds.y - barBounds.height / 2;
+  const segmentBottom = canvasOffsetY + barBounds.y + barBounds.height / 2;
+  const maxLeft = Math.max(0, container.clientWidth - tooltipEl.offsetWidth);
+  const left = Math.max(0, Math.min(
+    segmentCenterX - tooltipEl.offsetWidth / 2,
+    maxLeft
+  ));
+  const pointerLength = 9;
+  const pointerGap = 5;
+  const verticalOffset = pointerLength + pointerGap;
+  const requiredSpace = tooltipEl.offsetHeight + verticalOffset;
+  const spaceAbove = segmentTop;
+  const spaceBelow = container.clientHeight - segmentBottom;
+  let placeAbove;
+  if (spaceAbove >= requiredSpace && spaceBelow >= requiredSpace) {
+    placeAbove = spaceAbove > spaceBelow;
+  } else if (spaceAbove >= requiredSpace) {
+    placeAbove = true;
+  } else if (spaceBelow >= requiredSpace) {
+    placeAbove = false;
+  } else {
+    placeAbove = spaceAbove > spaceBelow;
+  }
+  const maxTop = Math.max(0, container.clientHeight - tooltipEl.offsetHeight);
+  const top = Math.max(0, Math.min(
+    placeAbove
+      ? segmentTop - tooltipEl.offsetHeight - verticalOffset
+      : segmentBottom + verticalOffset,
+    maxTop
+  ));
+  const pointerX = Math.max(10, Math.min(
+    segmentCenterX - left,
+    tooltipEl.offsetWidth - 10
+  ));
+  tooltipEl.classList.toggle('points-top', !placeAbove);
+  tooltipEl.classList.toggle('points-bottom', placeAbove);
+  tooltipEl.style.setProperty(
+    '--confidence-tooltip-pointer-x',
+    `${pointerX}px`
+  );
+  tooltipEl.style.left = `${left}px`;
+  tooltipEl.style.top = `${top}px`;
+}
+
 const ciChart = new Chart(ciCtx, {
   type: 'bar',
   data: {
     labels: PARTIES.map(p => p.key),
     datasets: [
-       {
-        label: 'spacer',
-        data: PARTIES.map(p => partyStats[p.key].min),
-        backgroundColor: 'transparent',
-        borderWidth: 0,
-        stack: 'range',
+      {
+        label: 'Seat-range density',
+        data: confidenceSegments,
+        grouped: false,
+        barPercentage: 0.9,
+        backgroundColor: confidenceSegmentColor,
+        hoverBackgroundColor: confidenceSegmentColor,
+        borderColor: '#ffffff',
+        hoverBorderColor: '#ffffff',
+        borderWidth: 1,
+        hoverBorderWidth: 1,
+        borderSkipped: false,
         order: 1,
-        animation: false,
       },
-{
-  label: 'min–10th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p10 - partyStats[p.key].min
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '10'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
-{
-  label: '10th–20th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p20 - partyStats[p.key].p10
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '40'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-  animation: false,
-},
-{
-  label: '20th–30th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p30 - partyStats[p.key].p20
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '60'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
-{
-  label: '30th–40th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p40 - partyStats[p.key].p30
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '80'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
-{
-  label: '40th–60th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p60 - partyStats[p.key].p40
-  ),
-  backgroundColor: PARTIES.map(p => p.color),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
-{
-  label: '60th–70th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p70 - partyStats[p.key].p60
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '80'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
-{
-  label: '70th–80th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p80 - partyStats[p.key].p70
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '60'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
-{
-  label: '80th–90th percentile',
-  data: PARTIES.map(p =>
-    partyStats[p.key].p90 - partyStats[p.key].p80
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '40'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
-{
-  label: '90th percentile–max',
-  data: PARTIES.map(p =>
-    partyStats[p.key].max - partyStats[p.key].p90
-  ),
-  backgroundColor: PARTIES.map(p => p.color + '10'),
-  borderWidth: 0,
-  stack: 'range',
-  order: 1,
-    animation: false,
-},
- {
+      {
         type: 'scatter',
         label: 'Selected run',
         data: [],
-        stack: 'selected-run-marker',
         backgroundColor: '#000000',
-pointStyle: (ctx) => {
-  const canvas = document.createElement('canvas');
-
-const width = window.innerWidth <= 768 ? 2 : 4;
-const height = window.innerWidth <= 768 ? 18 : 65;
-
-  canvas.width = width;
-  canvas.height = height;
-
-  const c = canvas.getContext('2d');
-  c.fillStyle = '#000000';
-  c.fillRect(1, 0, 2, height);
-
-  return canvas;
-},
+        pointStyle: () => {
+          const canvas = document.createElement('canvas');
+          const width = window.innerWidth <= 768 ? 2 : 4;
+          const height = window.innerWidth <= 768 ? 18 : 65;
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext('2d');
+          context.fillStyle = '#000000';
+          context.fillRect(1, 0, 2, height);
+          return canvas;
+        },
         order: 0,
-
-          animations: {
-    x: {
-      duration: 400,
-      easing: 'easeOutCubic'
-    }
-  }
+        animations: {
+          x: {
+            duration: 400,
+            easing: 'easeOutCubic'
+          }
+        }
       },
     ],
   },
-options: {
-  indexAxis: 'y',
-  responsive: true,
-  maintainAspectRatio: false,
-  scales: {
-    x: {
-      min: 0,
-      max: 400,
-      stacked: true,
-      grid: { display: false }
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: {
+        min: 0,
+        max: 400,
+        grid: { display: false }
+      },
+      y: { grid: { display: true, offset: false } },
     },
-    y: { grid: { display: true, offset: false }, stacked: true },  
-  },
-  events: [],
-  plugins: {
-    legend: { display: false },
-    tooltip: { enabled: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        enabled: false,
+        external: renderConfidenceTooltip,
+        filter: context =>
+          context.dataset.label === 'Seat-range density' &&
+          context.raw && context.raw.percentage > 0,
+      },
 
-  annotation: {
-    animations: false,
+      annotation: {
+        animations: false,
 
-    annotations: {
-      majorityLine: {
-        type: 'line',
-        xMin: 325,
-        xMax: 325,
-        borderColor: '#999999',
-        borderWidth: 1,
-        borderDash: [6, 6],
-        drawTime: 'beforeDatasetsDraw'
+        annotations: {
+          majorityLine: {
+            type: 'line',
+            xMin: 325,
+            xMax: 325,
+            borderColor: '#999999',
+            borderWidth: 1,
+            borderDash: [6, 6],
+            drawTime: 'beforeDatasetsDraw'
+          }
+        }
       }
-    }
-  }
-},
-},
+    },
+  },
 });
 
 // ============================================================
@@ -6024,7 +6238,7 @@ if (selectedRun.run === 'default') {
 }
 
   // CI chart marker
-  ciChart.data.datasets[10].data = selectedRun
+  ciChart.data.datasets.find(dataset => dataset.label === 'Selected run').data = selectedRun
     ? PARTIES.map((p, i) => ({ x: selectedRun[p.key], y: i }))
     : [];
 
@@ -6046,7 +6260,10 @@ if (animate) {
     return;
   }
 
-const rows = PARTIES.map(p => {
+const rows = PARTIES
+  .slice()
+  .sort((a, b) => selectedRun[b.key] - selectedRun[a.key])
+  .map(p => {
   const value = selectedRun[p.key];
   const median = partyStats[p.key].p50;
 
