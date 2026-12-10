@@ -424,6 +424,18 @@ $('bars').addEventListener('pointerover', e => { const r = e.target.closest('.ro
 $('bars').addEventListener('pointerleave', () => highlight(null));
 
 render();
+
+  /* ============================================================
+   IFRAME HEIGHT  →  parent page
+   ============================================================ */
+function postHeight(){
+  var h = Math.ceil(document.body.getBoundingClientRect().height);
+  try{ window.parent.postMessage({ sender: 'nowcast-module', height: h }, '*'); }catch(e){}
+}
+window.addEventListener('load', postHeight);
+window.addEventListener('resize', postHeight);
+if('ResizeObserver' in window) new ResizeObserver(postHeight).observe(document.body);
+  
 </script>
 
 </body></html>
