@@ -19,7 +19,7 @@
   .source{font-size:12.5px;font-style:italic;color:#999999;margin-top:4px}
   .source a{color:inherit;text-decoration:underline}
   .source a:hover{color:#666666}
-    .explainer{font-size:12.5px;font-style:italic;color:#999999;margin-top:6px;
+    .explainer{font-size:12.5px;font-style:italic;color:#999999;margin-top:6px}
     max-width:420px;margin-left:auto;text-align:right}
   .sentence{font-size:1rem;font-weight:400;line-height:1.6}
   .inline-select{
@@ -146,14 +146,9 @@
   </div>
 
   <div class="chartbox"><canvas id="chart"></canvas></div>
-  <div class="stats" id="stats"></div>
-<div class="note" id="note"></div>
-<div class="source" id="source"></div>
-
-    <div class="stats" id="stats"></div>
-<div class="note" id="note"></div>
-<div class="source" id="source"></div>
 <div class="explainer">You can use this tool to see how election results in Greater Manchester compare to various demographic factors such as age, ethnicity and education. Select a party, an election, and a census attribute to view the ward-level correlation.</div>
+<div class="note" id="note"></div>
+<div class="source" id="source"></div>
   
 </div>
 
@@ -969,7 +964,6 @@ const correlationLabel =
 
 statsHtml = `Correlation <b>r = ${r.toFixed(2).replace('-','−')}</b> (R² = ${(r*r).toFixed(2)}) across ${xs.length} Greater Manchester wards – ${correlationLabel}${useLog?' (on log scale)':''}.`;
   } else { tr.data = []; statsHtml = `${xs.length} Greater Manchester wards.`; }
-  $('stats').innerHTML = statsHtml;
 
   /* highlight */
 const hs = chart.data.datasets[2];
