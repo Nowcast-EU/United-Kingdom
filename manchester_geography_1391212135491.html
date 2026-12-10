@@ -15,10 +15,7 @@
   .wrap{margin:0;padding:0;display:flow-root}
   .controls{display:flex;flex-direction:column;gap:8px}
   .content-grid{display:grid;grid-template-columns:1fr;gap:14px}
-  .main-panel{min-width:0;position:relative}
-  .logo{position:absolute;top:0;right:0;line-height:0}
-  .logo img{height:32px;width:auto;display:block}
-  .controls{padding-right:150px}
+.main-panel{min-width:0}
   .source{font-size:12.5px;font-style:italic;color:#999999;margin-top:4px}
   .source a{color:inherit;text-decoration:underline}
   .source a:hover{color:#666666}
@@ -82,33 +79,25 @@
   .sentence-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
   .sentence-row .sentence{flex:1;min-width:0}
   .sentence-row .chk{flex:none;white-space:nowrap;margin-top:3px}
+    .chks{display:flex;flex:none}
 
   .mobile-break{
   display:inline;
 }
 
   @media (min-width:641px){
-  .sentence-row{
-    justify-content:flex-start;
-    gap:0;
+    .sentence-row{justify-content:flex-start;flex-wrap:wrap;column-gap:0;row-gap:6px}
+    .sentence-row .sentence{flex:0 1 auto}
+    .sentence-row .chk{border-left:1px solid #d0d0d0;padding-left:12px;margin-left:12px}
+    .sentence-row.wrapped .chk:first-child{border-left:0;padding-left:0;margin-left:0}
   }
-
-  .sentence-row .sentence{
-    flex:0 1 auto;
-  }
-
-  .sentence-row .chk{
-    border-left:1px solid #d0d0d0;
-    padding-left:12px;
-    margin-left:12px;
-  }
-}
   
     @media (max-width:700px){
     .content-grid{grid-template-columns:1fr}
   }
   
   @media (max-width:640px){
+        .chks{flex-direction:column;gap:6px}
     .sentence-row{flex-direction:column;gap:6px}
     .sentence-row .chk{margin-top:0;font-size:13px}
     .sentence{font-size:14px}
@@ -119,8 +108,6 @@
     .dd-menu{max-height:240px}
     .dd-item,.dd-head{padding-top:7px;padding-bottom:7px}
         .note,.source,.explainer{font-size:11px}
-        .logo img{height:24px}
-    .controls{padding-right:60px}
 
   .mobile-break::before{
     content:"";
@@ -135,10 +122,6 @@
 <div class="content-grid">
 
 <div class="main-panel">
-    <picture class="logo">
-    <source media="(max-width:640px)" srcset="https://nowcast.uk/TheMillLogo_mobile.png">
-    <img src="https://nowcast.uk/TheMillLogo.png" alt="The Mill logo">
-  </picture>
   <div class="controls">
     <div class="sentence-row">
     <div class="sentence">
@@ -149,8 +132,10 @@
     <span class="mobile-break">against</span>
     <select id="xvar" class="inline-select" aria-label="X axis variable"></select>
     </div>
-    <label class="chk" id="popLabel"><input type="checkbox" id="scalePop"> Scale to population</label>
-    <label class="chk" id="winLabel"><input type="checkbox" id="colourWin"> Colour by winning party</label>
+    <div class="chks">
+      <label class="chk" id="popLabel"><input type="checkbox" id="scalePop"> Scale to population</label>
+      <label class="chk" id="winLabel"><input type="checkbox" id="colourWin"> Colour by winning party</label>
+    </div>
     </div>
   </div>
 
@@ -881,6 +866,13 @@ function updateSource(){
   ).join('; ');
 }
 
+  function checkWrap(){
+  const row = document.querySelector('.sentence-row');
+  const s = row.querySelector('.sentence'), c = row.querySelector('.chks');
+  row.classList.remove('wrapped');
+  if(c.getBoundingClientRect().top > s.getBoundingClientRect().top + 2) row.classList.add('wrapped');
+}
+
 function update(){
   tip.idx = -1;
   const xv = getXv();
@@ -986,6 +978,7 @@ hs.data = state.hi>=0 ? [pts.find(p=>p.i===state.hi)] : [];
   chart.update();
   $('party').style.borderBottomColor = col;
   ddRefreshAll();
+    checkWrap();
   postHeight();
 }
 
@@ -1148,6 +1141,7 @@ function postHeight(){
 }
 window.addEventListener('load', postHeight);
 window.addEventListener('resize', postHeight);
+window.addEventListener('resize', checkWrap);
 if('ResizeObserver' in window) new ResizeObserver(postHeight).observe(document.querySelector('.wrap'));
 
 let wasMobile = isMobile();
