@@ -1,3 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Abstentions chart preview</title><style>html,body{margin:0;min-height:100%;font-family:system-ui,sans-serif}</style></head><body>
 <!-- Datawrapper abstentions toggle (single chart): paste this whole block into your page or HTML embed -->
 <div class="dwt" id="dwt-abstentions-single">
   <style>
@@ -8,6 +9,11 @@
     .dwt-controls input { margin: 0; width: 16px; height: 16px; cursor: pointer; accent-color: #d9085c; }
     .dwt-set iframe { display: block; width: 0; min-width: 100%; border: none; margin: 0; }
     .dwt-set.dwt-hidden { visibility: hidden; }
+    @media (max-width: 600px) {
+      .dwt-controls { top: auto; bottom: 8px; right: 8px; padding: 2px 6px; }
+      .dwt-controls label { gap: 4px; font-size: 12px; line-height: 1.2; }
+      .dwt-controls input { width: 14px; height: 14px; }
+    }
   </style>
 
   <div class="dwt-controls">
@@ -17,13 +23,13 @@
   <!-- DEFAULT VIEW: without abstentions -->
   <div class="dwt-set dwt-default">
     <iframe title="Chart 1" scrolling="no" frameborder="0" height="400"
-      src="https://datawrapper.dwcdn.net/FmgKx/1/"></iframe>
+      src="https://datawrapper.dwcdn.net/FmgKx/2/"></iframe>
   </div>
 
   <!-- TOGGLED VIEW: with abstentions -->
   <div class="dwt-set dwt-abst dwt-hidden">
     <iframe title="Chart 1, including abstentions" scrolling="no" frameborder="0" height="400"
-      src="https://datawrapper.dwcdn.net/JIQdN/1/"></iframe>
+      src="https://datawrapper.dwcdn.net/JIQdN/2/"></iframe>
   </div>
 
   <script>
@@ -32,6 +38,31 @@
       var toggle = root.querySelector(".dwt-toggle");
       var standard = root.querySelector(".dwt-default");
       var abst = root.querySelector(".dwt-abst");
+      var desktopWidth = 600;
+
+      function updateFrameScale() {
+        var width = root.clientWidth;
+        var scale = width > 0 ? Math.min(1, width / desktopWidth) : 1;
+        var sets = root.querySelectorAll(".dwt-set");
+        for (var i = 0; i < sets.length; i++) {
+          var frame = sets[i].querySelector("iframe");
+          if (scale < 1) {
+            frame.style.width = desktopWidth + "px";
+            frame.style.minWidth = desktopWidth + "px";
+            frame.style.transform = "scale(" + scale + ")";
+            frame.style.transformOrigin = "top left";
+            sets[i].style.width = width + "px";
+            sets[i].style.height = Math.round(frame.offsetHeight * scale) + "px";
+          } else {
+            frame.style.width = "";
+            frame.style.minWidth = "";
+            frame.style.transform = "";
+            frame.style.transformOrigin = "";
+            sets[i].style.width = "";
+            sets[i].style.height = "";
+          }
+        }
+      }
 
       function update() {
         standard.classList.toggle("dwt-hidden", toggle.checked);
@@ -39,6 +70,9 @@
       }
       toggle.addEventListener("change", update);
       update();
+      updateFrameScale();
+      window.addEventListener("resize", updateFrameScale);
+      if ("ResizeObserver" in window) new ResizeObserver(updateFrameScale).observe(root);
 
       // Auto-resize: each Datawrapper iframe posts its height to the parent page
       window.addEventListener("message", function (event) {
@@ -49,6 +83,7 @@
           for (var i = 0; i < frames.length; i++) {
             if (frames[i].contentWindow === event.source) {
               frames[i].style.height = heights[id] + "px";
+              updateFrameScale();
             }
           }
         }
@@ -56,3 +91,4 @@
     })();
   </script>
 </div>
+</body></html>
