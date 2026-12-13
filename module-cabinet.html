@@ -661,6 +661,24 @@ function normaliseProbs(probs){
   return entries.map(([k, v]) => [k, v / scale]).sort((a, b) => b[1] - a[1]);
 }
 
+  const photoCache = new Map();   // photo URL -> <img> element
+
+function getPhoto(m){
+  let img = photoCache.get(m.photo);
+  if (!img){
+    img = new Image();
+    img.alt = m.name;
+    img.onerror = () => photoCache.delete(m.photo);  // retry on next selection if it failed
+    img.src = m.photo;          // this starts the download
+    photoCache.set(m.photo, img);
+  }
+  return img;
+}
+
+function preloadPhotos(){
+  members.forEach(m => { if (m.photo) getPhoto(m); });
+}
+
 function renderPanel(m){
   $('pName').textContent = m.name;
   $('pSeat').innerHTML = `${ICON_HOUSE}<span class="seat-text">MP for ${esc(m.seat)}</span>`;
@@ -669,9 +687,7 @@ function renderPanel(m){
   const photo = $('pPhoto');
   photo.innerHTML = '';
   if (m.photo){
-    const img = document.createElement('img');
-    img.src = m.photo; img.alt = m.name;
-    photo.appendChild(img);
+    photo.appendChild(getPhoto(m));
   } else {
     const d = document.createElement('div');
     d.className = 'initials';
@@ -769,6 +785,8 @@ $('pChance').innerHTML = `${ICON_DICE}<span>Chance of winning<span class="seat-w
 renderStats();
 renderChart();
 select(members.findIndex(m => m.name === 'Andy Burnham'));
+  if (document.readyState === 'complete') preloadPhotos();
+else window.addEventListener('load', preloadPhotos, { once: true });
 
 let wasMobile = isMobile();
 window.addEventListener('resize', () => {
