@@ -1,444 +1,822 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Greater Manchester Council Scenarios</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nowcast UK — Cabinet Module</title>
 <style>
-/* Layout: top panel = hemicycle (2/3) beside council picker + seat bars (1/3); separate panel below = three scenario thumbnails that swap into the top panel. Party colours follow UK convention. */
-:root {
-  --bg: #fffaf7; --panel: #ffffff; --line: #dce1e8; --ink: #121820; --muted: #566170; --majority: #121820; --accent: #d9085c;
-  --wpb: #7a0f2b; --grn: #6ab023; --lab: #e4003b; --ldm: #FAA61A; --loc: #8a5cc2; --ind: #DCDCDC; --con: #0087dc; --rfm: #34d8ef; --vac: #aab2bd;
-  --zero: #c9cfd8;
-  --font-body: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-head: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0d1218; --panel: #161c24; --line: #2a323d; --ink: #e8ecf1; --muted: #9aa5b3; --majority: #e8ecf1; --accent: #d9085c;
-    --wpb: #c23a64; --loc: #a883d8; --vac: #6b7684; --zero: #3a4350;
-    color-scheme: dark;
+  :root{
+    --lab:#e4003b; --con:#0087DC; --rfm:#34d8ef; --ldm:#FAA61A; --grn:#6ab023; --snp:#fdf38e;
+    --ink:#1a1a1a; --muted:#666; --line:#e2e2e2; --bg:#f8faf9; --track:#eceeed;
+    --gap:48px;
+    --chart-width: 6.5fr;
+    --panel-width: 3.5fr;
+    --stats-width: 3fr;      /* left-hand stats section */
+    --main-width: 10fr;      /* bar chart + panel together */
+    --stats-gap: 32px;       /* space either side of the divider */
+    --divider: #cfcfcf;
+    --cab-aspect: 16 / 9;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #0d1218; --panel: #161c24; --line: #2a323d; --ink: #e8ecf1; --muted: #9aa5b3; --majority: #e8ecf1; --accent: #d9085c;
-  --wpb: #c23a64; --loc: #a883d8; --vac: #6b7684; --zero: #3a4350;
-  color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
-  padding: 0;
-}
-.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.panel { background: var(--bg); border: 0; border-radius: 0; padding: 0; min-width: 0; }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:0;background:var(--bg);color:var(--ink);}
+  .wrap{max-width:none;margin:0 auto;}
 
-/* top panel */
-.top {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
-  grid-template-areas: "chart side" "scen side"; column-gap: 28px; row-gap: 18px; align-items: start;
-}
-.c-chart { grid-area: chart; min-width: 0; }
-/* The right column takes its height from the left, so wrapping text there never changes the panel height. */
-.c-side { grid-area: side; min-width: 0; align-self: stretch; contain: size; position: relative; }
-.c-scen { grid-area: scen; min-width: 0; border-top: 1px solid var(--line); padding-top: 18px; align-self: start; }
-.hemi { display: block; width: 100%; height: auto; }
-.seat { transition: fill .25s, opacity .15s, stroke .25s; }
-.p-WPB { fill: var(--wpb); } .p-GRN { fill: var(--grn); } .p-LAB { fill: var(--lab); } .p-LDM { fill: var(--ldm); }
-.p-LOC { fill: var(--loc); } .p-IND { fill: var(--ind); } .p-CON { fill: var(--con); } .p-RFM { fill: var(--rfm); }
-.p-VAC { fill: none; stroke: var(--vac); stroke-width: 1.2px; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
-.seat.dim, .ov.dim { opacity: .2; }
-.ov { pointer-events: none; transition: opacity .15s; }
-.legend { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: .78rem; color: var(--muted); }
-.legend svg { flex: none; }
-.cn { font: 700 20px var(--font-head); fill: var(--ink); font-variant-numeric: tabular-nums; }
-.cl { font: 500 5.4px var(--font-body); fill: var(--muted); }
-
-.sel { position: relative; display: inline-flex; align-items: center; }
-select {
-  appearance: none; -webkit-appearance: none; font: 700 1.75rem/1.1 var(--font-head); color: var(--ink); background: transparent;
-  border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 2px 30px 4px 0; cursor: pointer; max-width: 100%;
-}
-select:hover { border-bottom-color: var(--accent); }
-select option { font: 500 .95rem var(--font-body); color: var(--ink); background: var(--panel); }
-#council, .sel > .caret { display: none; }
-.council-trigger { display: inline-flex; }
-.council-options:not([hidden]) { display: block; }
-.council-options { display: none; }
-.council-trigger {
-  appearance: none; -webkit-appearance: none; position: relative; align-items: center; font: 700 1.75rem/1.1 var(--font-head); color: var(--ink); background: transparent;
-  border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 2px 30px 4px 0; cursor: pointer; max-width: 100%;
-}
-.council-trigger:hover { border-bottom-color: var(--accent); }
-.council-options {
-  position: absolute; z-index: 10; top: calc(100% + 2px); left: 0; min-width: 100%; max-height: 60vh; overflow-y: auto;
-  padding: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, .14);
-}
-.council-option {
-  display: block; width: 100%; padding: 4px 6px; border: 0; background: transparent; color: var(--ink); font: 500 .78rem/1.2 var(--font-body);
-  text-align: left; white-space: nowrap; cursor: pointer;
-}
-.council-option:hover { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
-.council-option[aria-selected="true"] { background: var(--accent); color: #fff; }
-.council-option:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
-select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.caret { position: absolute; right: 6px; width: 8px; height: 8px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateY(-3px) rotate(45deg); pointer-events: none; }
-.state .sub { display: block; text-transform: none; font-style: italic; font-size: .78rem; letter-spacing: .01em; }
-.state { margin-top: 8px; line-height: 1.45; min-height: 2.2rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 500; }
-.verdict { margin-top: 12px; }
-.chip { display: inline-block; color: #fff; font-weight: 600; font-size: .9rem; line-height: 1.3; padding: 4px 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
-.verdict small { display: block; margin-top: 6px; font-weight: 400; color: var(--muted); font-size: .82rem; }
-
-.bars { --lw: 7.2rem; --vw: 2rem; position: relative; margin-top: 16px; padding-top: 22px; }
-.row { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr) var(--vw); align-items: center; height: 25px; font-size: .82rem; transition: opacity .15s; }
-.row.dim { opacity: .4; }
-.name { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sw { flex: none; width: 9px; height: 9px; border-radius: 50%; }
-.track { display: flex; height: 13px; border-left: 1px solid var(--line); }
-.track b { display: block; height: 100%; flex: none; }
-.track b.st { background-image: repeating-linear-gradient(-45deg, transparent 0 2.5px, color-mix(in srgb, var(--panel) 62%, transparent) 2.5px 5px); }
-.row.zero .name, .row.zero .val { color: var(--muted); font-weight: 400; }
-.row.zero { opacity: .6; }
-.val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.maj { position: absolute; top: 20px; bottom: 0; left: calc(var(--lw) + (100% - var(--lw) - var(--vw)) * var(--f)); border-left: 1.5px dashed var(--majority); pointer-events: none; }
-.maj span { position: absolute; top: -19px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: .7rem; color: var(--muted); background: var(--panel); padding: 0 4px; }
-.note { margin-top: 10px; font-size: .75rem; color: var(--muted); }
-.note:empty { display: none; }
-
-  .logo-link { position: absolute; right: 0; bottom: 0; display: block; }
-.logo { display: block; height: 24px; width: auto; }
-
-  .source { margin-top: 10px; font-size: .75rem; color: var(--muted); }
-.source a { color: inherit; text-decoration: underline; }
-.source a:hover { color: var(--accent); }
-
-/* scenarios panel */
-.reset.off, .legend.off { visibility: hidden; }
-h2 { font: 600 1.05rem var(--font-head); margin: 0; }
-.hint { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
-.reset { appearance: none; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 5px 10px; font: 500 .8rem var(--font-body); cursor: pointer; }
-.reset:hover { border-color: var(--accent); color: var(--accent); }
-.thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
-.thumb { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
-.thumb:hover { border-color: var(--accent); }
-.thumb.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.pick {
-  appearance: none; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
-  display: grid; gap: 4px; align-content: start; flex: none; width: 100%; min-width: 0; padding: 12px 12px 0; border-radius: 10px 10px 0 0;
-}
-.thumb .reset { align-self: flex-start; margin: 10px 12px; text-align: center; line-height: 1.2; }
-.thumb svg { width: 100%; height: auto; display: block; margin-bottom: 6px; }
-.t-name { font: 600 .95rem var(--font-head); }
-.t-sub { color: var(--muted); font-size: .75rem; }
-.t-stat { font-size: .78rem; line-height: 1.45; font-variant-numeric: tabular-nums; margin-top: 4px; min-height: 2.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.t-stat span { color: var(--muted); }
-
-.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); padding: 4px 9px; border-radius: 6px; font-size: .78rem; white-space: nowrap; }
-
-@media (max-width: 720px) {
-  body {
-    --mobile-scale: calc(100vw / 1040px);
+  /* ---------- layout ---------- */
+  .cab-layout{
+    display:grid;
+    grid-template-columns: minmax(0, var(--stats-width)) 1px minmax(0, var(--main-width));
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--stats-gap);
+    align-items:stretch;
+    aspect-ratio: var(--cab-aspect);   /* the overall height is set here now */
+    min-height:0;
   }
-  .wrap { width: 1040px; max-width: none; margin: 0; zoom: var(--mobile-scale); }
+  .cab-divider{background:var(--divider);width:1px;}
+
+  .cab-grid{
+    position:relative;
+    display:grid;
+    grid-template-columns: minmax(0, var(--chart-width)) minmax(0, var(--panel-width));
+    column-gap: var(--gap);
+    align-items:stretch;
+    grid-template-rows: minmax(0, 1fr);   /* lets the row shrink below its content size */
+    min-height: 0;                        /* stops content from forcing the box taller */
+  }
+  .cab-line{
+    position:absolute;left:0;top:0;width:100%;height:100%;
+    overflow:visible;pointer-events:none;z-index:2;
+  }
+  .cab-line path{
+    fill:none;stroke:var(--ink);stroke-width:2;
+    stroke-dasharray:1 6;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .cab-line circle{fill:var(--ink);}
+
+  /* ---------- stats section (pie + histogram) ---------- */
+  .cab-stats{
+    display:flex;flex-direction:column;gap:22px;
+    justify-content:flex-end;          /* any spare height collects as a gap above the pie */
+    min-width:0;min-height:0;
+  }
+.s-text{
+  flex:1 0 auto;            /* grow into spare space, never shrink below its content */
+  margin:0;font-size:0.85rem;line-height:1.4;color:var(--ink);
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .s-divider{flex:none;height:1px;background:var(--divider);}
+  .s-title{font-size:0.95rem;font-weight:700;margin:0 0 10px;line-height:1.2;}
+  .s-pie-block{flex:none;text-align:center;}
+  .s-pie-block .s-title{text-align:left;}
+  .s-pie{display:block;width:100%;max-width:170px;aspect-ratio:1;margin:0 auto 10px;}
+  .s-pie path,.s-pie circle{stroke:var(--bg);stroke-width:1;}
+  .s-big{font-size:1.7rem;font-weight:700;line-height:1;}
+  .s-sub{font-size:0.8rem;color:var(--muted);margin:4px 0 10px;}
+  .s-legend{text-align:left;}
+  .s-leg-row{
+    display:grid;grid-template-columns:12px minmax(0,1fr) auto;
+    column-gap:8px;align-items:center;
+    font-size:0.8rem;line-height:1.6;
+  }
+  .s-swatch{width:12px;height:12px;}
+  .s-leg-n{font-variant-numeric:tabular-nums;color:var(--muted);}
+
+.s-hist-block{
+  flex:0 1 var(--hist-height, 38%);   /* wants 38% of the section, but may shrink */
+  min-height:100px;                   /* the floor; lower it to allow a squatter histogram */
+  display:flex;flex-direction:column;
+}
+  .h-plot,.h-axis{margin-left:var(--hist-pad-left, 18px);}   /* room for the "−5" label to overhang the first bar edge */
+  .h-plot{
+    position:relative;flex:1 1 0;min-height:0;
+    display:flex;align-items:stretch;
+    padding-top:18px;                  /* room for the count label on the tallest bar */
+    border-bottom:1px solid var(--ink);
+  }
+  .h-col{position:relative;flex:1 1 0;min-width:0;}
+  .h-stack{
+    position:absolute;left:1px;right:1px;bottom:0;
+    display:flex;flex-direction:column-reverse;
+  }
+  .h-seg{min-height:0;}
+  .h-n{
+    position:absolute;left:0;right:0;bottom:100%;
+    text-align:center;font-size:0.75rem;font-weight:700;line-height:16px;
+    font-variant-numeric:tabular-nums;
+  }
+  .h-zero{
+    position:absolute;top:18px;bottom:0;width:0;
+    border-left:1px dashed #999;pointer-events:none;
+  }
+  .h-axis{position:relative;height:18px;}
+  .h-tick{
+    position:absolute;top:3px;transform:translateX(-50%);
+    font-size:0.7rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .h-tick.zero{color:var(--ink);font-weight:700;}
+  .h-cap{font-size:0.75rem;color:var(--muted);text-align:center;margin-top:2px;}
+
+  /* ---------- bar chart ---------- */
+  .cab-chart{
+  background:transparent;
+  padding:0;
+  height:0;            /* stops the chart's own content setting the row height */
+  min-height:100%;     /* then stretches it to match the panel */
+  display:flex;
+  flex-direction:column;
+  }
+  .cab-row{
+    display:grid;grid-template-columns: var(--name-col, 170px) minmax(0,1fr);
+    column-gap: 24px;
+    align-items: stretch;   /* was: center */
+    flex: 1 1 0;
+    min-height: 16px;       /* floor so rows can't collapse completely */
+    width:100%;margin:0 0 6px;padding:0;border:0;background:none;
+    font:inherit;color:inherit;text-align:left;cursor:pointer;
+  }
+  .cab-row:last-child{margin-bottom:0;}
+  .cab-name{
+    text-align:right;font-size:0.85rem;font-weight:400;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    align-self: center;
+  }
+  .cab-track{
+    position:relative;height:auto;background:transparent;
+    border-left:1px solid var(--ink);
+  }
+
+  .cab-track::before{
+  content:'';
+  position:absolute;
+  left:-15px;              /* tick length, extends into the gap */
+  top:calc(50% - 0.5px);
+  width:15px;
+  height:2px;
+  background:var(--ink);
+}
+
+  .cab-bar{position:absolute;left:0;top:0;height:100%;}
+  .cab-val{
+    position:absolute;top:0;height:100%;display:flex;align-items:center;
+    font-size:0.85rem;font-weight:400;color:var(--ink);white-space:nowrap;
+    padding-bottom:2px;
+  }
+  .cab-row.sel .cab-name{font-weight:700;color:var(--ink);}
+  .cab-row.sel .cab-val{font-weight:700;}
+  .cab-row:focus-visible .cab-track{outline:2px solid #006548;outline-offset:1px;}
+  .cab-bar{transition:opacity .12s ease;}
+  .cab-row:hover .cab-bar{opacity:0.65;}
+  .cab-gap{flex: 0 0 26px;}
+
+  /* ---------- info panel ---------- */
+  /* Text, spacing and party bars are compacted so the portrait photo (flex:1) gets the spare height */
+    .cab-panel{
+    border:3px solid #999;background:#fff;padding:10px 14px 14px;
+    display:flex;flex-direction:column;
+    min-height:0;overflow:hidden;
+    align-self:start;                                  /* panel sits at the top instead of stretching to the bottom */
+    height:calc(100% - var(--panel-trim, 80px));       /* raise --panel-trim to make the panel (and photo) shorter */
+  }
+  .cab-panel > *:not(.p-photo){flex:none;}
+  .p-name{font-size:1.15rem;font-weight:700;margin:0 0 8px;text-align:center;line-height:1.1;}
+    .p-photo{
+    position:relative;
+    width:100%;background:#ffffff;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    flex:1 1 0;min-height:120px;
+  }
+  .p-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;display:block;}
+  .p-photo .initials{font-size:3.5rem;font-weight:700;color:#aaa;}
+.p-meta{
+  margin:8px 0 0;
+  font-size:0.9rem;line-height:1.4;
+}
+#pSeat{
+  padding-bottom:6px;
+  border-bottom:1px solid #ddd;
+  display:flex;align-items:flex-start;gap:8px;
+}
+#pRole{
+  padding:6px 0 8px;
+  border-bottom:1px solid #ddd;
+  min-height:calc(2 * 1.4em + 14px);   /* two text lines + the 6px and 8px padding */
+  display:flex;align-items:flex-start;gap:8px;
+}
+  .p-chance{margin:8px 0 8px;font-size:1rem;font-weight:700;font-style:normal;display:flex;align-items:flex-start;gap:8px;}
+  .p-row{
+    display:grid;grid-template-columns:34px minmax(0,1fr);
+    align-items:center;column-gap:8px;margin-bottom:5px;
+  }
+  .p-row:last-child{margin-bottom:0;}
+  .p-label{font-size:0.8rem;text-align:center;color:#333;font-weight:500}
+  .p-track{position:relative;height:18px;}
+  .p-fill{height:100%;min-width:3px;}
+  .p-pct{
+    position:absolute;top:0;height:100%;display:flex;align-items:center;
+    font-size:0.85rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;
+    padding-bottom:3px;
+  }
+  .p-row:first-child .p-pct{font-size:0.85rem;}
+  .p-row.out{opacity:0.4;}
+  .p-row.out .p-label{text-decoration:line-through;}
+  .p-row.out .p-track::after{
+  content:'';position:absolute;left:0;right:0;top:50%;
+  border-top:2px solid #999;
+ }
+
+ .p-icon{
+  flex:none;
+  width:1.1em;height:1.1em;
+  margin-top:0.18em;            /* centres the icon on the first text line */
+  fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+
+.p-icon.dice .front{fill:var(--bg);}
+.p-icon.dice circle{fill:currentColor;}
+
+ .role-text{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  min-height:calc(2 * 1.4em);
+  flex:1 1 0;
+  min-width:0;
+}
+
+.seat-text{
+  flex:1 1 0;min-width:0;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;      /* wraps to 2 lines, ellipsis only if it needs a 3rd */
+  overflow:hidden;
+}
+
+  /* ---------- mobile ---------- */
+  @media (max-width:700px){
+    .cab-layout{
+      grid-template-columns:1fr;grid-template-rows:auto;
+      row-gap:24px;aspect-ratio:auto;
+    }
+    .cab-divider{width:100%;height:1px;}
+
+    /* --- stats: text on top, then pie | divider | histogram side by side --- */
+    .cab-stats{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);
+      column-gap:12px;row-gap:16px;
+      align-items:stretch;
+    }
+    .s-text{grid-column:1 / -1;flex:none;overflow:visible;}
+    .s-divider{width:1px;height:auto;}              /* vertical divider between pie and histogram */
+
+    /* pie, scaled down */
+    .s-pie{max-width:104px;margin-bottom:6px;}
+    .s-big{font-size:1.25rem;}
+    .s-sub{font-size:0.64rem;margin:3px 0 6px;}
+    .s-leg-row{grid-template-columns:9px minmax(0,1fr) auto;column-gap:5px;font-size:0.62rem;line-height:1.45;}
+    .s-swatch{width:9px;height:9px;}
+
+    /* histogram, scaled down */
+    .s-hist-block{flex:none;height:auto;min-height:0;--hist-pad-left:10px;}
+    .s-title{font-size:0.7rem;margin-bottom:6px;}
+    .h-plot{min-height:120px;padding-top:14px;}
+    .h-n{font-size:0.6rem;line-height:12px;}
+    .h-zero{top:14px;}
+    .h-axis{height:14px;}
+    .h-tick{font-size:0.5rem;top:2px;}
+    .h-cap{font-size:0.58rem;}
+
+    /* --- bar chart + panel: same layout and behaviour as desktop, in a ~1:1 box --- */
+    :root{
+      --gap:12px;                 /* space between chart and panel (connector line runs through it) */
+      --chart-width:5.8fr;
+      --panel-width:4.2fr;
+      --panel-trim:0px;           /* desktop trims the panel; mobile is too tight vertically, so 0 */
+      --main-aspect:1 / 1;        /* mobile shape of the chart + panel section; e.g. 4 / 5 for taller */
+    }
+    .cab-grid{aspect-ratio:var(--main-aspect);align-self:start;}
+
+    /* bar chart: rows share the height, so they get thin; text scales to match */
+    .cab-row{column-gap:10px;min-height:0;margin-bottom:2px;}
+    .cab-row:last-child{margin-bottom:0;}
+    .cab-name{font-size:0.58rem;}
+    .cab-val{font-size:0.58rem;padding-bottom:1px;}
+    .cab-track::before{left:-8px;width:8px;height:1.5px;}
+    .cab-gap{flex:0 0 12px;}
+
+    /* panel */
+    .cab-panel{border-width:2px;padding:6px 7px 8px;}
+    .p-name{font-size:0.8rem;margin:0 0 5px;}
+    .p-photo{min-height:50px;}
+    .p-meta{font-size:0.62rem;margin:5px 0 0;}
+    #pSeat{padding-bottom:4px;gap:5px;}
+    #pRole{padding:4px 0 5px;gap:5px;min-height:calc(2 * 1.4em + 9px);}
+    .p-chance{font-size:0.68rem;margin:5px 0;gap:5px;}
+    .seat-word{display:none;}
+    .p-row{grid-template-columns:24px minmax(0,1fr);column-gap:5px;margin-bottom:3px;}
+    .p-label{font-size:0.6rem;}
+    .p-track{height:11px;}
+    .p-pct,.p-row:first-child .p-pct{font-size:0.62rem;padding-bottom:1px;}
+  }
+
 </style>
-
+</head>
+<body>
 <div class="wrap">
-  <h1 class="sr">Greater Manchester council seat scenarios</h1>
+  <div class="cab-layout">
 
-  <section class="panel top" aria-label="Council composition and scenarios">
-    <div class="c-chart">
-      <svg id="hemi" class="hemi" viewBox="-108 -108 216 118" role="img" aria-label="">
-        <defs>
-          <pattern id="fade" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="3.2" fill="var(--panel)" opacity=".62"/></pattern>
-          <pattern id="fadeV" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="3.2" fill="var(--vac)"/></pattern>
-        </defs>
-        <g class="seats"></g>
-        <g class="over"></g>
-        <text id="cN" class="cn" x="0" y="-9" text-anchor="middle"></text>
-        <text id="cL" class="cl" x="0" y="2" text-anchor="middle"></text>
-      </svg>
-      <div class="legend off" id="legend"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--muted)"></circle><circle cx="8" cy="8" r="7" fill="url(#fade)"></circle></svg><span>Striped seats are up for election in 2027</span></div>
-    </div>
-    <div class="c-side">
-      <div class="sel">
-        <label class="sr" for="council">Council</label>
-        <select id="council"></select><span class="caret" aria-hidden="true"></span>
-        <button class="council-trigger" id="council-trigger" type="button" aria-label="Council" aria-haspopup="listbox" aria-expanded="false" aria-controls="council-options"><span id="council-value"></span><span class="caret" aria-hidden="true"></span></button>
-        <div class="council-options" id="council-options" role="listbox" aria-label="Council" hidden></div>
-      </div>
-      <div class="state" id="state"></div>
-      <div class="verdict" id="verdict"></div>
-      <div class="bars" id="bars"></div>
-      <div class="source">Source: <a href="https://opencouncildata.co.uk" target="_blank" rel="noopener">Open Council Data</a></div>
-      <div class="note" id="admin"></div>
-      <div class="note" id="note"></div>
-      <a class="logo-link" href="https://nowcast.uk/TheMillLogo.png" target="_blank" rel="noopener"><img class="logo" src="https://nowcast.uk/TheMillLogo.png" alt="The Mill"></a>
+    <!-- LEFT: stats (pie + histogram) -->
+    <section class="cab-stats" id="cabStats" aria-label="Cabinet summary statistics">
+      <p class="s-text" id="sText">Nowcast UK's central projection for seats held by members of the current cabinet. Select a government minister to see their constituency, role and party-by-party odds.</p>
+      <div class="s-pie-block" id="sPie"></div>
+      <div class="s-divider" aria-hidden="true"></div>
+      <div class="s-hist-block" id="sHist"></div>
+    </section>
+
+    <div class="cab-divider" aria-hidden="true"></div>
+
+    <!-- RIGHT: existing bar chart + panel -->
+    <div class="cab-grid" id="cabGrid">
+      <svg class="cab-line" id="cabLine" aria-hidden="true"></svg>
+
+      <div class="cab-chart" id="cabChart" role="listbox" aria-label="Cabinet members by projected margin"></div>
+
+      <aside class="cab-panel" id="cabPanel" aria-live="polite">
+        <h2 class="p-name" id="pName"></h2>
+        <div class="p-photo" id="pPhoto"></div>
+        <div class="p-meta">
+          <div id="pSeat"></div>
+          <div id="pRole"></div>
+        </div>
+        <div class="p-chance" id="pChance">Chance of winning seat</div>
+        <div id="pBars"></div>
+      </aside>
     </div>
 
-    <div class="c-scen" role="group" aria-label="Labour scenarios">
-    <h2>What will the 2027 elections mean for Labour?</h2>
-    <p class="hint">Select a scenario to replace the current composition above.</p>
-    <div class="thumbs">
-      <div class="thumb" data-sc="1"><button class="pick" type="button" aria-pressed="false"><svg viewBox="-108 -108 216 114" aria-hidden="true"><g class="seats"></g></svg><span class="t-name">Best case</span><span class="t-sub">2024 repeat</span><span class="t-stat"></span></button><button class="reset off" type="button">Back to current</button></div>
-      <div class="thumb" data-sc="2"><button class="pick" type="button" aria-pressed="false"><svg viewBox="-108 -108 216 114" aria-hidden="true"><g class="seats"></g></svg><span class="t-name">Mid-range</span><span class="t-sub">2024 / 2026 blend</span><span class="t-stat"></span></button><button class="reset off" type="button">Back to current</button></div>
-      <div class="thumb" data-sc="3"><button class="pick" type="button" aria-pressed="false"><svg viewBox="-108 -108 216 114" aria-hidden="true"><g class="seats"></g></svg><span class="t-name">Worst case</span><span class="t-sub">2026 repeat</span><span class="t-stat"></span></button><button class="reset off" type="button">Back to current</button></div>
-    </div>
-    </div>
-  </section>
+  </div>
 </div>
-<div class="tip" id="tip" hidden></div>
 
 <script>
-const DATA = {"boroughs":["Bolton","Bury","Manchester","Oldham","Rochdale","Salford","Stockport","Tameside","Trafford","Wigan"],"scenarios":[{"key":"current","title":"Current council composition","data":{"Bolton":{"WPB":0,"GRN":5,"LAB":19,"LDM":6,"IND":1,"LOC":8,"CON":10,"RFM":10,"VAC":1},"Bury":{"WPB":1,"GRN":0,"LAB":31,"LDM":0,"IND":1,"LOC":9,"CON":3,"RFM":6,"VAC":0},"Manchester":{"WPB":0,"GRN":21,"LAB":63,"LDM":4,"IND":1,"LOC":0,"CON":0,"RFM":7,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":18,"LDM":6,"IND":7,"LOC":10,"CON":4,"RFM":15,"VAC":0},"Rochdale":{"WPB":4,"GRN":0,"LAB":31,"LDM":3,"IND":0,"LOC":0,"CON":7,"RFM":15,"VAC":0},"Salford":{"WPB":0,"GRN":3,"LAB":33,"LDM":1,"IND":2,"LOC":0,"CON":6,"RFM":14,"VAC":1},"Stockport":{"WPB":0,"GRN":4,"LAB":14,"LDM":34,"IND":2,"LOC":6,"CON":1,"RFM":2,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":24,"LDM":0,"IND":11,"LOC":0,"CON":5,"RFM":17,"VAC":0},"Trafford":{"WPB":0,"GRN":7,"LAB":35,"LDM":7,"IND":1,"LOC":0,"CON":12,"RFM":1,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":43,"LDM":0,"IND":7,"LOC":0,"CON":0,"RFM":25,"VAC":0}}},{"key":"best","title":"Labour's best case scenario (2024 repeat)","data":{"Bolton":{"WPB":0,"GRN":5,"LAB":20,"LDM":6,"IND":1,"LOC":9,"CON":9,"RFM":10,"VAC":0},"Bury":{"WPB":1,"GRN":0,"LAB":32,"LDM":0,"IND":1,"LOC":9,"CON":2,"RFM":6,"VAC":0},"Manchester":{"WPB":1,"GRN":20,"LAB":65,"LDM":3,"IND":0,"LOC":0,"CON":0,"RFM":7,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":17,"LDM":7,"IND":11,"LOC":7,"CON":3,"RFM":15,"VAC":0},"Rochdale":{"WPB":6,"GRN":0,"LAB":30,"LDM":3,"IND":0,"LOC":0,"CON":8,"RFM":13,"VAC":0},"Salford":{"WPB":0,"GRN":3,"LAB":36,"LDM":2,"IND":1,"LOC":0,"CON":5,"RFM":13,"VAC":0},"Stockport":{"WPB":0,"GRN":4,"LAB":15,"LDM":35,"IND":1,"LOC":6,"CON":0,"RFM":2,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":26,"LDM":0,"IND":9,"LOC":0,"CON":6,"RFM":16,"VAC":0},"Trafford":{"WPB":0,"GRN":7,"LAB":37,"LDM":7,"IND":1,"LOC":0,"CON":10,"RFM":1,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":42,"LDM":0,"IND":8,"LOC":0,"CON":0,"RFM":25,"VAC":0}}},{"key":"mid","title":"Labour's mid-range scenario (2024 /2026 blend)","data":{"Bolton":{"WPB":0,"GRN":6,"LAB":17,"LDM":5,"IND":1,"LOC":8,"CON":9,"RFM":14,"VAC":0},"Bury":{"WPB":1,"GRN":0,"LAB":30,"LDM":0,"IND":2,"LOC":8,"CON":1,"RFM":9,"VAC":0},"Manchester":{"WPB":0,"GRN":28,"LAB":54,"LDM":3,"IND":0,"LOC":0,"CON":0,"RFM":11,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":15,"LDM":6,"IND":7,"LOC":8,"CON":2,"RFM":22,"VAC":0},"Rochdale":{"WPB":6,"GRN":0,"LAB":24,"LDM":3,"IND":0,"LOC":0,"CON":8,"RFM":19,"VAC":0},"Salford":{"WPB":0,"GRN":5,"LAB":29,"LDM":2,"IND":1,"LOC":0,"CON":4,"RFM":19,"VAC":0},"Stockport":{"WPB":0,"GRN":4,"LAB":13,"LDM":36,"IND":1,"LOC":6,"CON":0,"RFM":3,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":19,"LDM":0,"IND":8,"LOC":0,"CON":5,"RFM":25,"VAC":0},"Trafford":{"WPB":0,"GRN":8,"LAB":33,"LDM":7,"IND":1,"LOC":0,"CON":12,"RFM":2,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":32,"LDM":0,"IND":6,"LOC":0,"CON":0,"RFM":37,"VAC":0}}},{"key":"worst","title":"Labour's worst case scenario (2026 repeat)","data":{"Bolton":{"WPB":0,"GRN":7,"LAB":13,"LDM":5,"IND":0,"LOC":7,"CON":9,"RFM":19,"VAC":0},"Bury":{"WPB":2,"GRN":0,"LAB":28,"LDM":0,"IND":2,"LOC":8,"CON":0,"RFM":11,"VAC":0},"Manchester":{"WPB":0,"GRN":37,"LAB":42,"LDM":3,"IND":0,"LOC":0,"CON":0,"RFM":14,"VAC":0},"Oldham":{"WPB":0,"GRN":0,"LAB":13,"LDM":5,"IND":4,"LOC":9,"CON":1,"RFM":28,"VAC":0},"Rochdale":{"WPB":6,"GRN":0,"LAB":18,"LDM":3,"IND":0,"LOC":0,"CON":7,"RFM":26,"VAC":0},"Salford":{"WPB":0,"GRN":6,"LAB":22,"LDM":1,"IND":2,"LOC":0,"CON":4,"RFM":25,"VAC":0},"Stockport":{"WPB":0,"GRN":5,"LAB":10,"LDM":37,"IND":1,"LOC":6,"CON":0,"RFM":4,"VAC":0},"Tameside":{"WPB":0,"GRN":0,"LAB":13,"LDM":0,"IND":7,"LOC":0,"CON":3,"RFM":34,"VAC":0},"Trafford":{"WPB":0,"GRN":9,"LAB":30,"LDM":7,"IND":1,"LOC":0,"CON":13,"RFM":3,"VAC":0},"Wigan":{"WPB":0,"GRN":0,"LAB":21,"LDM":0,"IND":5,"LOC":0,"CON":0,"RFM":49,"VAC":0}}}]};
-
-/* Official control of each council today. */
-const CONTROL = {
-  Bolton: 'Labour minority', Bury: 'Labour majority', Manchester: 'Labour majority', Oldham: 'TBC', Rochdale: 'Labour majority',
-  Salford: 'Labour majority', Stockport: 'Lib Dem majority', Tameside: 'Labour minority', Trafford: 'Labour majority', Wigan: 'Labour majority'
+// ============================================================
+// PARTIES
+// ============================================================
+const PARTIES = {
+  LAB:{ label:'LAB', color:'#e4003b', text:'#fff' },
+  CON:{ label:'CON', color:'#0087DC', text:'#fff' },
+  RFM:{ label:'RFM', color:'#34d8ef', text:'#1a1a1a' },
+  LDM:{ label:'LDM', color:'#FAA61A', text:'#fff' },
+  GRN:{ label:'GRN', color:'#6ab023', text:'#fff' },
+  SNP:{ label:'SNP', color:'#fdf38e', text:'#1a1a1a' },
+  PLC:{ label:'PLC', color:'#005B54', text:'#fff' },
+  RES:{ label:'RES', color:'#000055', text:'#fff' },
+  OTH:{ label:'OTH', color:'#999999', text:'#fff' },
 };
 
-/* Seats up for election, by council and party (applies to the current composition only). */
-const UP = {
-  Bolton: { GRN: 1, LAB: 8, LDM: 2, IND: 1, LOC: 3, CON: 4, VAC: 1 },
-  Bury: { LAB: 11, LOC: 3, CON: 3 },
-  Manchester: { GRN: 2, LAB: 27, LDM: 2, IND: 1 },
-  Oldham: { LAB: 8, LDM: 2, IND: 3, LOC: 3, CON: 3, RFM: 1 },
-  Rochdale: { LAB: 15, LDM: 1, CON: 2, RFM: 2 },
-  Salford: { LAB: 14, IND: 1, CON: 3, RFM: 1, VAC: 1 },
-  Stockport: { GRN: 1, LAB: 6, LDM: 10, IND: 1, LOC: 2, CON: 1 },
-  Tameside: { LAB: 12, IND: 4, CON: 2, RFM: 1 },
-  Trafford: { GRN: 2, LAB: 13, LDM: 2, CON: 4 },
-  Wigan: { LAB: 22, IND: 3 }
+const m = (name, seat, role, winner, margin, probs, nation = 'ENG', photo = '') =>
+  ({ name, seat, role, party: 'LAB', winner, margin, probs, photo, nation });
+
+
+const MEMBERS = [
+  m('Angela Rayner','Ashton-under-Lyne','Secretary of State for Housing, Communities and Local Government','LAB',5.4,{LAB:67.8,CON:0,RFM:32.2,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/A_Rayner.WebP'),
+
+  m('Shabana Mahmood','Birmingham Ladywood','Secretary of State for the Home Department','LAB',22.6,{LAB:98.6,CON:0,RFM:0,LDM:0,GRN:1.3,SNP:0,PLC:0,OTH:0.1},'ENG', 'https://www.nowcast.uk/images/S_Mahmood.WebP'),
+
+  m('Ed Miliband','Doncaster North','Secretary of State for Foreign, Commonwealth and Development Affairs','LAB',9.3,{LAB:78.1,CON:0,RFM:21.9,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/E_Miliband.WebP'),
+
+  m('Matthew Pennycook','Greenwich and Woolwich','Minister of State for Housing and Planning','LAB',20.2,{LAB:96.2,CON:0,RFM:0,LDM:0,GRN:3.8,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/M_Pennycook.WebP'),
+
+  m('Bridget Phillipson','Houghton and Sunderland South','Minister for Women and Equalities','LAB',2.5,{LAB:57.4,CON:0,RFM:42.6,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/B_Phillipson.WebP'),
+
+  m('Wes Streeting','Ilford North','Secretary of State for Defence','LAB',4.0,{LAB:64.4,CON:19.1,RFM:0.2,LDM:0,GRN:0,SNP:0,PLC:0,OTH:16.3},'ENG', 'https://www.nowcast.uk/images/W_Streeting.WebP'),
+
+  m('Anneliese Midgley','Knowsley','Parliamentary Secretary to the Treasury (Chief Whip)','LAB',35.7,{LAB:99.9,CON:0,RFM:0.1,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/A_Midgley.WebP'),
+
+  m('Ellie Reeves','Lewisham West and East Dulwich','Attorney General','LAB',13.2,{LAB:83,CON:0,RFM:0,LDM:0,GRN:17,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/E_Reeves.WebP'),
+
+  m('Hamish Falconer','Lincoln','Minister of State for Intergovernmental Relations and European Relations','LAB',12.2,{LAB:87.9,CON:0.8,RFM:11.3,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/H_Falconer.WebP'),
+
+  m('Andy Burnham','Makerfield','Prime Minister of the United Kingdom','LAB',21.2,{LAB:94.7,CON:0,RFM:5.3,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/A_Burnham.WebP'),
+
+  m('Lucy Powell','Manchester Central','Secretary of State for Education','LAB',22.2,{LAB:97,CON:0,RFM:0,LDM:0,GRN:3,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/L_Powell.WebP'),
+
+  m('Alex Norris','Nottingham North and Kimberley','Lord Chancellor and Secretary of State for Justice','LAB',11.5,{LAB:88.3,CON:0,RFM:11.7,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/A_Norris.WebP'),
+
+  m('Miatta Fahnbulleh','Peckham','Secretary of State for Energy Security and Net Zero','LAB',10.6,{LAB:78.8,CON:0,RFM:0,LDM:0,GRN:21.2,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/M_Fahnbulleh.WebP'),
+
+  m('Yvette Cooper','Pontefract, Castleford and Knottingley','Secretary of State for Health and Social Care','LAB',2.4,{LAB:58.1,CON:0,RFM:41.9,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/Y_Cooper.WebP'),
+
+  m('John Healey','Rawmarsh and Conisbrough','Chancellor of the Exchequer','LAB',2.7,{LAB:57,CON:0,RFM:43,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/J_Healey.WebP'),
+
+  m('Louise Haigh','Sheffield Heeley','First Secretary of State','LAB',24.8,{LAB:99.4,CON:0,RFM:0.2,LDM:0,GRN:0.4,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/L_Haigh.WebP'),
+
+  m('Jonathan Reynolds','Stalybridge and Hyde','Secretary of State for Business, Innovation, Science and Trade','LAB',10.0,{LAB:81.9,CON:0.3,RFM:17.8,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/J_Reynolds.WebP'),
+
+  m('Heidi Alexander','Swindon South','Secretary of State for Transport','LAB',14.2,{LAB:92.1,CON:7,RFM:0.9,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/H_Alexander.WebP'),
+
+  m('Alan Campbell','Tynemouth','Leader of the House of Commons','LAB',24.1,{LAB:99.4,CON:0,RFM:0.6,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/A_Campbell.WebP'),
+
+  m('Angela Eagle','Wallasey','Secretary of State for Environment, Food and Rural Affairs','LAB',28.4,{LAB:99.4,CON:0,RFM:0.6,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/A_Eagle.WebP'),
+
+  m('Lisa Nandy','Wigan','Secretary of State for Digital, Culture, Media and Sport','LAB',8.9,{LAB:76.2,CON:0,RFM:23.8,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/L_Nandy.WebP'),
+
+  m('Pat McFadden','Wolverhampton South East','Secretary of State for Work and Pensions','LAB',9.4,{LAB:80.9,CON:0,RFM:19.1,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/P_McFadden.WebP'),
+
+  m('Emma Reynolds','Wycombe','Chief Secretary to the Treasury','LAB',7.1,{LAB:70.5,CON:26.7,RFM:2.8,LDM:0,GRN:0,SNP:0,PLC:0,OTH:0},'ENG', 'https://www.nowcast.uk/images/E_Reynolds.WebP'),
+
+  m('Douglas Alexander','Lothian East','Secretary of State for Scotland','LAB',13.0,{LAB:96.2,CON:0,RFM:0,LDM:0,GRN:0,SNP:3.8,PLC:0,OTH:0},'SCO', 'https://www.nowcast.uk/images/D_Alexander.WebP'),
+
+  m('Stephen Kinnock','Aberafan Maesteg','Secretary of State for Wales','LAB',1.9,{LAB:53.9,CON:0,RFM:30.8,LDM:0,GRN:0,SNP:0,PLC:15.3,OTH:0},'WAL', 'https://www.nowcast.uk/images/S_Kinnock.WebP'),
+
+  m('Chris Bryant','Rhondda and Ogmore','Secretary of State for Northern Ireland','RFM',5.1,{LAB:12.1,CON:0,RFM:65,LDM:0,GRN:0,SNP:0,PLC:22.9,OTH:0},'WAL', 'https://www.nowcast.uk/images/C_Bryant.WebP'),
+
+  m('Kanishka Narayan','Vale of Glamorgan','Minister of State for Artificial Intelligence','CON',2.7,{LAB:28.4,CON:57.7,RFM:13.1,LDM:0,GRN:0,SNP:0,PLC:0.8,OTH:0},'WAL', 'https://www.nowcast.uk/images/K_Narayan.WebP'),
+];
+
+// ============================================================
+// CONFIG
+// ============================================================
+const LABEL_GAP        = 8;    // px gap between the end of a bar and its value label
+const PANEL_PARTIES = ['LAB','RFM','CON','LDM','GRN','SNP','PLC', 'OTH'];
+const PANEL_MAX_BAR = 75; // the longest bar in each panel = this % of the track width
+const MOBILE_BREAKPOINT = 700; // px — must match the @media (max-width) value in the CSS
+const isMobile    = () => window.innerWidth <= MOBILE_BREAKPOINT;
+const barFill     = () => isMobile() ? 0.55 : 0.88;   // longest bar as a share of the track (mobile leaves room for the label)
+const panelMaxBar = () => isMobile() ? 65 : PANEL_MAX_BAR;
+const labelGap    = () => isMobile() ? 5 : LABEL_GAP;
+const displayName = n => {
+  if (!isMobile()) return n;                       // desktop keeps full names
+  const parts = n.split(' ');
+  return parts.length < 2 ? n : parts[0][0] + '. ' + parts.slice(1).join(' ');
+};
+const HIST_BIN = 5;     // histogram bin width, in percentage points of margin
+const PARTY_NAMES = {   // full names, used in the pie legend
+  LAB:'Labour', CON:'Conservatives', RFM:'Reform UK', LDM:'Liberal Democrats',
+  GRN:'Greens', SNP:'SNP', PLC:'Plaid Cymru', OTH:'Others'
 };
 
-const PARTIES = [
-  { id: 'WPB', name: 'Workers Party' }, { id: 'GRN', name: 'Green' }, { id: 'LAB', name: 'Labour' },
-  { id: 'LDM', name: 'Lib Dem' }, { id: 'LOC', name: 'Local parties' }, { id: 'IND', name: 'Independent' },
-  { id: 'CON', name: 'Conservative' }, { id: 'RFM', name: 'Reform UK' }, { id: 'VAC', name: 'Vacant' }
-];
-const PNAME = Object.fromEntries(PARTIES.map(p => [p.id, p.name]));
-const partyLabel = (id, borough) => id === 'LOC' && borough === 'Oldham' ? 'Oldham Group' : PNAME[id];
-const SCEN = [
-  { label: 'Current composition', sub: '' },
-  { label: 'Labour’s ‘best case’ scenario', sub: '(repeat of 2024)' },
-  { label: 'Labour’s ‘mid-range’ scenario', sub: '(blend of 2024 and 2026)' },
-  { label: 'Labour’s ‘worst case’ scenario', sub: '(repeat of 2026)' }
-];
-const state = { b: 'Manchester', sc: 0 };
+// ============================================================
+// HELPERS
+// ============================================================
 const $ = id => document.getElementById(id);
-const hemi = $('hemi'), tip = $('tip');
-let currentCounts = {}, currentUp = {};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const partyOf = k => PARTIES[k] || PARTIES.OTH;
+const ICON_HOUSE = `<svg class="p-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>`;
+const ICON_CASE  = `<svg class="p-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="1.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2"/><path d="M3 13h18"/></svg>`;
+const ICON_DICE = `<svg class="p-icon dice" viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="3" width="12" height="12" rx="2" transform="rotate(12 15.5 9)"/><rect class="front" x="2.5" y="9" width="12" height="12" rx="2"/><circle cx="6.5" cy="13" r="1"/><circle cx="8.5" cy="15" r="1"/><circle cx="10.5" cy="17" r="1"/></svg>`;
 
-/* Whole seats from the supplied figures. Half seats are resolved by largest remainder;
-   a tie goes to the party with more seats today. */
-function counts(boro, sc) {
-  const raw = DATA.scenarios[sc].data[boro], cur = DATA.scenarios[0].data[boro];
-  const total = Math.round(Object.values(raw).reduce((a, b) => a + b, 0));
-  const out = {}, rem = []; let used = 0;
-  for (const id in raw) { const f = Math.floor(raw[id]); out[id] = f; used += f; rem.push({ id, r: raw[id] - f }); }
-  rem.sort((a, b) => b.r - a.r || cur[b.id] - cur[a.id]);
-  for (let i = 0; used < total && i < rem.length; i++) if (rem[i].r > 0) { out[rem[i].id]++; used++; }
-  return out;
+const members = MEMBERS
+  .map(m => ({ ...m, party: m.party || 'LAB', v: (m.winner === (m.party || 'LAB')) ? m.margin : -m.margin }))
+  .sort((a, b) => b.v - a.v);
+
+const maxAbs = Math.max(...members.map(m => Math.abs(m.v)), 1);
+const getDomain = () => maxAbs / barFill();
+
+function fmtMargin(v){
+  if (v > 0) return '+' + v.toFixed(1);
+  if (v < 0) return '\u2212' + Math.abs(v).toFixed(1);
+  return '0.0';
 }
-const sum = c => Object.values(c).reduce((a, b) => a + b, 0);
+function fmtEdge(v){ return v < 0 ? '\u2212' + Math.abs(v) : v > 0 ? '+' + v : '0'; }
+function groupOf(v){ return v >= 0 ? 0 : 1; }
 
-/* Hemicycle geometry: concentric rows, seats ordered by angle so each party is a wedge. */
-const R = 100, R0 = 46, LC = {};
-function layout(N) {
-  if (LC[N]) return LC[N];
-  const k = Math.max(3, Math.round((1 + Math.sqrt(1 + 0.944 * N)) / 2));
-  const d = (R - R0) / (k - 1);
-  const rs = Array.from({ length: k }, (_, i) => R0 + i * d);
-  const tot = rs.reduce((a, b) => a + b, 0);
-  const ns = rs.map(r => Math.round(N * r / tot));
-  let diff = N - ns.reduce((a, b) => a + b, 0);
-  for (let i = k - 1; diff !== 0; i = (i - 1 + k) % k) { ns[i] += Math.sign(diff); diff -= Math.sign(diff); }
-  let minSp = d; const seats = [];
-  rs.forEach((r, i) => {
-    const n = ns[i];
-    if (n > 1) minSp = Math.min(minSp, Math.PI * r / (n - 1));
-    for (let j = 0; j < n; j++) {
-      const a = n === 1 ? Math.PI / 2 : Math.PI * (1 - j / (n - 1));
-      seats.push({ a, i, x: r * Math.cos(a), y: -r * Math.sin(a) });
-    }
-  });
-  seats.sort((p, q) => q.a - p.a || p.i - q.i);
-  return (LC[N] = { seats, sr: minSp * 0.43 });
-}
-function drawHemi(svg, cnt, N, up) {
-  const g = svg.querySelector('.seats'), L = layout(N);
-  let circles = g.querySelectorAll('circle');
-  if (circles.length !== N) {
-    g.innerHTML = L.seats.map(s => `<circle cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${L.sr.toFixed(2)}"></circle>`).join('');
-    circles = g.querySelectorAll('circle');
-  }
-  const order = PARTIES.flatMap(p => Array(cnt[p.id] || 0).fill(p.id));
-  circles.forEach((c, i) => { c.setAttribute('class', 'seat p-' + order[i]); c.dataset.p = order[i]; });
-
-  /* Striped overlay on seats up for election: the left-hand end of each party's segment. */
-  const over = svg.querySelector('.over');
-  if (over) {
-    let html = '';
-    if (up) {
-      const byParty = {};
-      order.forEach((p, i) => (byParty[p] = byParty[p] || []).push(i));
-      for (const p in byParty) {
-        const n = Math.min(up[p] || 0, byParty[p].length);
-        if (!n) continue;
-        byParty[p].slice(0, n).forEach(i => {
-          const s = L.seats[i];
-          html += `<circle class="ov" data-p="${p}" cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${L.sr.toFixed(2)}" fill="url(#${p === 'VAC' ? 'fadeV' : 'fade'})"></circle>`;
-        });
-      }
-    }
-    over.innerHTML = html;
-  }
+// ============================================================
+// STATS SECTION: PIE + HISTOGRAM
+// ============================================================
+function arcPath(a0, a1){
+  // angles in radians, 0 = 12 o'clock, clockwise
+  const r = 48, c = 50;
+  const pt = a => [c + r * Math.sin(a), c - r * Math.cos(a)];
+  const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+  const large = (a1 - a0) > Math.PI ? 1 : 0;
+  return `M${c} ${c} L${x0.toFixed(3)} ${y0.toFixed(3)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(3)} ${y1.toFixed(3)} Z`;
 }
 
-function verdict(cnt, N, maj, borough = state.b) {
-  const arr = PARTIES.filter(p => p.id !== 'VAC' && cnt[p.id] > 0)
-    .map(p => ({ ...p, name: partyLabel(p.id, borough) }))
-    .sort((a, b) => cnt[b.id] - cnt[a.id]);
-  const top = arr[0], second = arr[1];
-  if (cnt[top.id] >= maj) return { main: `${top.name} majority`, sub: `${cnt[top.id]} of ${N} seats`, id: top.id };
-  if (second && cnt[second.id] === cnt[top.id]) return { main: 'No overall control', sub: `${top.name} and ${second.name} tied on ${cnt[top.id]}` };
-  return { main: 'No overall control', sub: `${top.name} largest party, ${maj - cnt[top.id]} short of a majority` };
-}
+function renderPie(){
+  const total = members.length;
+  const holdN = members.filter(x => x.winner === x.party).length;
+  const holdParty = members[0].party;
 
-function highlight(p) {
-  hemi.querySelectorAll('circle').forEach(c => c.classList.toggle('dim', !!p && c.dataset.p !== p));
-  $('bars').querySelectorAll('.row').forEach(r => r.classList.toggle('dim', !!p && r.dataset.p !== p));
-}
+  const loseBy = {};
+  members.forEach(x => { if (x.winner !== x.party) loseBy[x.winner] = (loseBy[x.winner] || 0) + 1; });
 
-function render() {
-  const cnt = counts(state.b, state.sc); currentCounts = cnt;
-  const N = sum(cnt), maj = Math.floor(N / 2) + 1;
-  const cur = counts(state.b, 0);
-  const allSorted = [...PARTIES].sort((a, b) => cnt[b.id] - cnt[a.id] || PARTIES.indexOf(a) - PARTIES.indexOf(b));
-  const sorted = allSorted.filter(p => cnt[p.id] > 0);
+  const slices = [{ hold:true, label:'Holding seat', color:partyOf(holdParty).color, n:holdN }]
+    .concat(Object.entries(loseBy)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => ({ label:'Losing to ' + (PARTY_NAMES[k] || partyOf(k).label), color:partyOf(k).color, n })))
+    .filter(s => s.n > 0);
 
-  const up = state.sc === 0 ? (UP[state.b] || {}) : null;
-  currentUp = up || {};
-  const upN = up ? PARTIES.reduce((a, p) => a + Math.min(up[p.id] || 0, cnt[p.id]), 0) : 0;
-  drawHemi(hemi, cnt, N, up);
-  $('legend').classList.toggle('off', !up);
-  $('cN').textContent = N;
-  $('cL').textContent = `${maj} for a majority`;
-  hemi.setAttribute('aria-label', `${state.b}, ${(SCEN[state.sc].label + ' ' + SCEN[state.sc].sub).trim()}: ` + sorted.map(p => `${partyLabel(p.id, state.b)} ${cnt[p.id]}`).join(', '));
-
-  $('state').innerHTML = SCEN[state.sc].label + (SCEN[state.sc].sub ? `<span class="sub">${SCEN[state.sc].sub}</span>` : '');
-  const v = verdict(cnt, N, maj);
-  $('verdict').innerHTML = `<span class="chip" style="background:${v.id ? `var(--${v.id.toLowerCase()})` : '#000'}">${v.main}</span><small>${v.sub}</small>`;
-
-  $('bars').innerHTML = `<div class="maj" style="--f:${maj / N}"><span>Majority ${maj}</span></div>` + allSorted.map(p => {
-    const zero = cnt[p.id] === 0;
-    const u = up ? Math.min(up[p.id] || 0, cnt[p.id]) : 0;
-    const c = zero ? 'var(--zero)' : `var(--${p.id.toLowerCase()})`;
-    return `<div class="row${zero ? ' zero' : ''}" data-p="${p.id}"><span class="name"><i class="sw" style="background:${c}"></i>${partyLabel(p.id, state.b)}</span><span class="track"><b style="width:${(cnt[p.id] - u) / N * 100}%;background-color:${c}"></b>${u ? `<b class="st" style="width:${u / N * 100}%;background-color:${c}"></b>` : ''}</span><span class="val">${cnt[p.id]}</span></div>`;
+  let a = 0;
+  const shapes = slices.map(s => {
+    const span = s.n / total * Math.PI * 2;
+    const el = slices.length === 1
+      ? `<circle cx="50" cy="50" r="48" fill="${s.color}"></circle>`
+      : `<path d="${arcPath(a, a + span)}" fill="${s.color}"></path>`;
+    a += span;
+    return el;
   }).join('');
 
-  $('admin').textContent = CONTROL[state.b] === 'Labour minority' ? 'This council is currently run by a Labour minority leadership.' : '';
+  const pct = n => Math.round(n / total * 100) + '%';
+  const holdPct = pct(holdN);
 
-  const raw = DATA.scenarios[state.sc].data[state.b];
-  const halves = Object.keys(raw).filter(id => raw[id] % 1);
-  $('note').textContent = halves.length
-    ? `This scenario has half seats (${halves.map(id => partyLabel(id, state.b) + ' ' + raw[id]).join(', ')}). They are rounded to whole seats here, with the extra seat going to the party that holds more today.`
+  $('sPie').innerHTML = `
+    <svg class="s-pie" viewBox="0 0 100 100" role="img"
+         aria-label="${holdPct} of cabinet members projected to hold their seat">${shapes}</svg>
+    <div class="s-big">${holdPct}</div>
+    <div class="s-sub">${holdN} of ${total} projected to hold</div>
+    <div class="s-legend">
+      ${slices.filter(s => !s.hold).map(s => `
+        <div class="s-leg-row">
+          <span class="s-swatch" style="background:${s.color};"></span>
+          <span>${esc(s.label)}</span>
+          <span class="s-leg-n">${pct(s.n)}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderHistogram(){
+  const vals = members.map(x => x.v);
+  const lo = Math.floor(Math.min(...vals, 0) / HIST_BIN);
+  const hi = Math.floor(Math.max(...vals, 0) / HIST_BIN);
+  const nb = hi - lo + 1;
+
+  const bins = Array.from({ length: nb }, (_, i) => ({
+    from: (lo + i) * HIST_BIN, to: (lo + i + 1) * HIST_BIN, n: 0, by: {}
+  }));
+  members.forEach(x => {
+    const b = bins[Math.floor(x.v / HIST_BIN) - lo];
+    b.n++;
+    b.by[x.winner] = (b.by[x.winner] || 0) + 1;
+  });
+  const maxN = Math.max(...bins.map(b => b.n), 1);
+
+  const order = k => { const i = PANEL_PARTIES.indexOf(k); return i < 0 ? 99 : i; };
+
+  const cols = bins.map(b => {
+    const segs = Object.entries(b.by)
+      .sort((p, q) => order(p[0]) - order(q[0]))
+      .map(([k, n]) => `<div class="h-seg" style="flex:${n} 0 0;background:${partyOf(k).color};"></div>`)
+      .join('');
+    const tip = `${fmtEdge(b.from)} to ${fmtEdge(b.to)}: ${b.n} seat${b.n === 1 ? '' : 's'}`;
+    return `<div class="h-col" title="${esc(tip)}">
+      <div class="h-stack" style="height:${b.n / maxN * 100}%;">
+        ${b.n ? `<span class="h-n">${b.n}</span>` : ''}${segs}
+      </div>
+    </div>`;
+  }).join('');
+
+  const step = nb > 10 ? 2 : 1;
+  let ticks = '';
+  for (let i = 0; i <= nb; i += step){
+    const edge = (lo + i) * HIST_BIN;
+    ticks += `<span class="h-tick${edge === 0 ? ' zero' : ''}" style="left:${i / nb * 100}%;">${fmtEdge(edge)}</span>`;
+  }
+
+  const zeroLine = lo < 0
+    ? `<div class="h-zero" style="left:${(-lo) / nb * 100}%;"></div>`
     : '';
 
-  document.querySelectorAll('.thumb').forEach(btn => {
-    const k = +btn.dataset.sc, c = counts(state.b, k), n = sum(c), vv = verdict(c, n, Math.floor(n / 2) + 1);
-    drawHemi(btn.querySelector('svg'), c, n);
-    const d = c.LAB - cur.LAB;
-    const delta = d === 0 ? 'no change' : (d > 0 ? '+' : '−') + Math.abs(d);
-    btn.querySelector('.t-stat').innerHTML = `<b>Labour ${c.LAB}</b> (${delta})<br><span>${vv.main}</span>`;
-    btn.classList.toggle('on', state.sc === k);
-    btn.querySelector('.pick').setAttribute('aria-pressed', state.sc === k);
-    btn.querySelector('.reset').classList.toggle('off', state.sc !== k);
+  $('sHist').innerHTML = `
+    <h3 class="s-title">Seats by projected majority</h3>
+    <div class="h-plot" role="img" aria-label="Histogram of cabinet seats by projected majority">${cols}${zeroLine}</div>
+    <div class="h-axis">${ticks}</div>
+    <div class="h-cap">Margin (percentage points)</div>`;
+}
+
+function renderStats(){
+  renderPie();
+  renderHistogram();
+}
+
+// ============================================================
+// CHART
+// ============================================================
+const chart = $('cabChart');
+let selected = -1;
+
+function renderChart(){
+  chart.innerHTML = '';
+  let last = null;
+  members.forEach((m, i) => {
+    const g = groupOf(m.v);
+    if (last !== null && g !== last){
+      const gap = document.createElement('div');
+      gap.className = 'cab-gap';
+      chart.appendChild(gap);
+    }
+    last = g;
+
+    const p = partyOf(m.winner);
+    const pct = Math.max(Math.abs(m.v) / getDomain() * 100, 1.2);
+
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'cab-row';
+    row.dataset.i = i;
+    row.setAttribute('role', 'option');
+    row.innerHTML = `
+      <span class="cab-name">${esc(displayName(m.name))}</span>
+      <span class="cab-track">
+        <span class="cab-bar" style="width:${pct}%;background:${p.color};"></span>
+        <span class="cab-val" style="left:calc(${pct}% + ${labelGap()}px);">${fmtMargin(m.v)}</span>
+      </span>`;
+    chart.appendChild(row);
   });
+
+    fitNameColumn();
 }
 
-/* controls */
-const sel = $('council');
-sel.innerHTML = DATA.boroughs.map(b => `<option value="${b}">${b}</option>`).join('');
-sel.value = state.b;
-const councilTrigger = $('council-trigger'), councilOptions = $('council-options');
-councilOptions.innerHTML = DATA.boroughs.map(b => `<button class="council-option" type="button" role="option" data-value="${b}" aria-selected="${b === sel.value}" tabindex="${b === sel.value ? 0 : -1}">${b}</button>`).join('');
-function syncCouncilPicker() {
-  $('council-value').textContent = sel.value;
-  councilOptions.querySelectorAll('.council-option').forEach(option => {
-    const selected = option.dataset.value === sel.value;
-    option.setAttribute('aria-selected', selected);
-    option.tabIndex = selected ? 0 : -1;
+function fitNameColumn(){
+  const probe = document.createElement('span');
+  probe.className = 'cab-name';
+  probe.style.cssText = 'position:absolute;visibility:hidden;width:auto;overflow:visible;font-weight:700;';
+  chart.appendChild(probe);
+  let w = 0;
+  members.forEach(m => {
+    probe.textContent = displayName(m.name);
+    w = Math.max(w, probe.getBoundingClientRect().width);
   });
+  probe.remove();
+  chart.style.setProperty('--name-col', (Math.ceil(w) + 2) + 'px');
 }
-syncCouncilPicker();
-function closeCouncilPicker(returnFocus) {
-  councilOptions.hidden = true;
-  councilTrigger.setAttribute('aria-expanded', 'false');
-  if (returnFocus) councilTrigger.focus();
-}
-function chooseCouncil(option) {
-  sel.value = option.dataset.value;
-  sel.dispatchEvent(new Event('change', { bubbles: true }));
-  closeCouncilPicker(true);
-}
-sel.addEventListener('change', () => { state.b = sel.value; syncCouncilPicker(); render(); });
-councilTrigger.addEventListener('click', () => {
-  const open = councilOptions.hidden;
-  councilOptions.hidden = !open;
-  councilTrigger.setAttribute('aria-expanded', open);
-  if (open) councilOptions.querySelector('[aria-selected="true"]').focus();
-});
-councilOptions.addEventListener('click', e => {
-  const option = e.target.closest('.council-option');
-  if (option) chooseCouncil(option);
-});
-councilOptions.addEventListener('keydown', e => {
-  const options = [...councilOptions.querySelectorAll('.council-option')], index = options.indexOf(document.activeElement);
-  let next = -1;
-  if (e.key === 'ArrowDown') next = (index + 1) % options.length;
-  else if (e.key === 'ArrowUp') next = (index - 1 + options.length) % options.length;
-  else if (e.key === 'Home') next = 0;
-  else if (e.key === 'End') next = options.length - 1;
-  else if (e.key === 'Escape') { closeCouncilPicker(true); e.preventDefault(); return; }
-  else if (e.key === 'Enter' || e.key === ' ') { if (index >= 0) chooseCouncil(options[index]); e.preventDefault(); return; }
-  if (next >= 0) { options[next].focus(); e.preventDefault(); }
-});
-document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.sel')) closeCouncilPicker(false);
-});
-document.querySelectorAll('.thumb .pick').forEach(btn => btn.addEventListener('click', () => {
-  state.sc = +btn.closest('.thumb').dataset.sc; render();
-}));
-document.querySelectorAll('.thumb .reset').forEach(btn => btn.addEventListener('click', () => { state.sc = 0; render(); }));
 
-/* hover: highlight a party across seats and bars, tooltip on seats */
-function showTip(e, p) {
-  const u = Math.min(currentUp[p] || 0, currentCounts[p]);
-  tip.textContent = `${partyLabel(p, state.b)} · ${currentCounts[p]} seat${currentCounts[p] === 1 ? '' : 's'}` + (u ? ` (${u} up for election)` : '');
-  tip.hidden = false;
-  tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + 'px';
-  tip.style.top = (e.clientY + 14) + 'px';
-}
-hemi.addEventListener('pointerover', e => { const p = e.target.dataset && e.target.dataset.p; if (p) { highlight(p); showTip(e, p); } });
-hemi.addEventListener('pointermove', e => { const p = e.target.dataset && e.target.dataset.p; if (p) showTip(e, p); });
-hemi.addEventListener('pointerout', e => { if (e.target.dataset && e.target.dataset.p) { highlight(null); tip.hidden = true; } });
-$('bars').addEventListener('pointerover', e => { const r = e.target.closest('.row'); if (r) highlight(r.dataset.p); });
-$('bars').addEventListener('pointerleave', () => highlight(null));
+chart.addEventListener('click', e => {
+  const row = e.target.closest('.cab-row');
+  if (row) select(+row.dataset.i);
+});
+chart.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const n = Math.min(members.length - 1, Math.max(0, selected + (e.key === 'ArrowDown' ? 1 : -1)));
+  select(n, true);
+});
 
-render();
-
-  /* ============================================================
-   IFRAME HEIGHT  →  parent page
-   ============================================================ */
-function postHeight(){
-  var h = Math.ceil(document.body.getBoundingClientRect().height);
-  try{ window.parent.postMessage({ sender: 'nowcast-module', height: h }, '*'); }catch(e){}
+// ============================================================
+// INFO PANEL
+// ============================================================
+function normaliseProbs(probs){
+  const entries = Object.entries(probs || {}).map(([k, v]) => [k, +v || 0]);
+  const sum = entries.reduce((s, [, v]) => s + v, 0);
+  const scale = sum > 1.5 ? 100 : 1; // accept 0–1 or 0–100
+  return entries.map(([k, v]) => [k, v / scale]).sort((a, b) => b[1] - a[1]);
 }
-window.addEventListener('load', postHeight);
-window.addEventListener('resize', postHeight);
-if('ResizeObserver' in window) new ResizeObserver(postHeight).observe(document.body);
-  
+
+  const photoCache = new Map();   // photo URL -> <img> element
+
+function getPhoto(m){
+  let img = photoCache.get(m.photo);
+  if (!img){
+    img = new Image();
+    img.alt = m.name;
+    img.onerror = () => photoCache.delete(m.photo);  // retry on next selection if it failed
+    img.src = m.photo;          // this starts the download
+    photoCache.set(m.photo, img);
+  }
+  return img;
+}
+
+function preloadPhotos(){
+  members.forEach(m => { if (m.photo) getPhoto(m); });
+}
+
+function renderPanel(m){
+  $('pName').textContent = m.name;
+  $('pSeat').innerHTML = `${ICON_HOUSE}<span class="seat-text">MP for ${esc(m.seat)}</span>`;
+  $('pRole').innerHTML = `${ICON_CASE}<span class="role-text">${esc(m.role)}</span>`;
+
+  const photo = $('pPhoto');
+  photo.innerHTML = '';
+  if (m.photo){
+    photo.appendChild(getPhoto(m));
+  } else {
+    const d = document.createElement('div');
+    d.className = 'initials';
+    d.textContent = m.name.split(' ').map(w => w[0]).slice(0, 2).join('');
+    photo.appendChild(d);
+  }
+
+const raw = m.probs || {};
+
+// accept 0–1 or 0–100
+const sum = Object.values(raw).reduce((s, v) => s + (+v || 0), 0);
+const scale = sum > 1.5 ? 100 : 1;
+
+// SNP only stands in Scotland, PLC only in Wales; everyone else always stands
+const NATION_ONLY = { SNP: 'SCO', PLC: 'WAL' };
+const stands = k => !NATION_ONLY[k] || m.nation === NATION_ONLY[k];
+
+// standing parties first (by chance, descending), non-standing parties last
+const rows = PANEL_PARTIES
+  .map(k => [k, stands(k), (+raw[k] || 0) / scale])
+  .sort((a, b) => (b[1] - a[1]) || (b[2] - a[2]));
+
+  // longest bar among standing parties; tiny floor avoids divide-by-zero
+const maxPct = Math.max(...rows.filter(r => r[1]).map(r => r[2] * 100), 1e-9);
+
+$('pBars').innerHTML = rows.map(([k, on, v]) => {
+  const p = partyOf(k);
+  if (!on) {
+    return `<div class="p-row out">
+      <div class="p-label">${esc(p.label)}</div>
+      <div class="p-track"></div>
+    </div>`;
+  }
+    const pct = v * 100;
+  const w = pct / maxPct * panelMaxBar();
+  return `<div class="p-row">
+    <div class="p-label">${esc(p.label)}</div>
+    <div class="p-track">
+      <div class="p-fill" style="width:${w}%;background:${p.color};"></div>
+      <div class="p-pct" style="left:calc(${w}% + ${labelGap()}px);">${pct < 1 ? '&lt;1%' : pct > 99 ? '&gt;99%' : Math.round(pct) + '%'}</div>
+    </div>
+  </div>`;
+}).join('');
+}
+
+// ============================================================
+// SELECTION + DOTTED CONNECTOR
+// ============================================================
+function select(i, focus){
+  if (i === selected && !focus) return;
+  selected = i;
+  chart.querySelectorAll('.cab-row').forEach(r => {
+    const on = +r.dataset.i === i;
+    r.classList.toggle('sel', on);
+    r.setAttribute('aria-selected', on);
+    if (on && focus) r.focus();
+  });
+  renderPanel(members[i]);
+  requestAnimationFrame(drawLine);
+}
+
+function drawLine(){
+  const svg = $('cabLine');
+  if (selected < 0){ svg.innerHTML = ''; return; }
+
+  const grid = $('cabGrid').getBoundingClientRect();
+  const row  = chart.querySelector('.cab-row.sel');
+  if (!row) return;
+
+  const bar   = row.querySelector('.cab-bar').getBoundingClientRect();
+  const val   = row.querySelector('.cab-val');
+  const valR  = val.getBoundingClientRect();
+  const chartR  = chart.getBoundingClientRect();
+  const panelR  = $('cabPanel').getBoundingClientRect();
+  const anchorR = $('pChance').getBoundingClientRect();
+
+  const startX = valR.right + 10 - grid.left;
+  const startY = bar.top + bar.height / 2 - grid.top;
+  const endX   = panelR.left - grid.left;
+  const endY   = anchorR.top + anchorR.height / 2 - grid.top;
+  let elbowX   = (chartR.right + panelR.left) / 2 - grid.left;
+  elbowX = Math.max(elbowX, startX + 14);
+
+  svg.setAttribute('width', grid.width);
+  svg.setAttribute('height', grid.height);
+  svg.innerHTML = `
+    <circle cx="${startX}" cy="${startY}" r="3"></circle>
+    <path d="M${startX} ${startY} H${elbowX} V${endY} H${endX}"></path>`;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+$('pChance').innerHTML = `${ICON_DICE}<span>Chance of winning<span class="seat-word"> seat</span></span>`;
+renderStats();
+renderChart();
+select(members.findIndex(m => m.name === 'Andy Burnham'));
+  if (document.readyState === 'complete') preloadPhotos();
+else window.addEventListener('load', preloadPhotos, { once: true });
+
+let wasMobile = isMobile();
+window.addEventListener('resize', () => {
+  if (isMobile() !== wasMobile){          // crossed the breakpoint: bar lengths and label gaps change, so rebuild
+    wasMobile = isMobile();
+    renderChart();
+    const i = selected; selected = -1; select(i);
+  } else {
+    fitNameColumn();                      // name column width depends on the current font size
+  }
+  drawLine();
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitNameColumn(); drawLine(); });
+new ResizeObserver(drawLine).observe($('cabGrid'));
+
+// ============================================================
+// IFRAME HEIGHT MESSAGING (same pattern as the probability module)
+// ============================================================
+function sendHeight(){
+  window.parent.postMessage({
+    sender: 'nowcast-module',
+    height: document.documentElement.scrollHeight
+  }, '*');
+}
+window.addEventListener('load', sendHeight);
+window.addEventListener('resize', sendHeight);
+new ResizeObserver(sendHeight).observe(document.body);
+setTimeout(sendHeight, 100);
+setTimeout(sendHeight, 500);
+setTimeout(sendHeight, 1000);
 </script>
-
-</body></html>
+</body>
+</html>
