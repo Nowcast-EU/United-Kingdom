@@ -703,7 +703,7 @@ body {
 <div class="module-grid">
 <div class="chart-panel" id="chartPanelOuter">
 <h2 class="chart-panel-title">Central Seat Projection</h2>
-<p class="chart-title">This is Nowcast UK’s deterministic seat projection for November 30, 2026. Calculations are based on a two week polling average. Confidence bars represent the middle 50% of potential outcomes. Our full probabilistic breakdown can be viewed <a href="https://www.nowcast.uk/projection#probabilities" target="_top">here</a>.</p>
+<p class="chart-title">This is Nowcast UK’s deterministic seat projection for November 15, 2026. Calculations are based on a two week polling average. Confidence bars represent the middle 50% of potential outcomes. Our full probabilistic breakdown can be viewed <a href="https://www.nowcast.uk/projection#probabilities" target="_top">here</a>.</p>
   <div id="chartPanel"></div>
   <label class="chart-toggle">
     <input type="checkbox" id="confidenceToggle" checked>
@@ -714,11 +714,11 @@ body {
   <span id="analysisToggleLabel">Click here to read our analysis</span>
   <span class="analysis-toggle-arrow" aria-hidden="true">▾</span>
 </button>
-<p class="chart-note" id="analysisText">Based on current polling averages, the Labour Party led by Andy Burnham is projected to win 301 seats. 25 short of a simple majority in the House of Commons, but enough to form a coalition or confidence & supply agreement with the Liberal Democrats as their closest viable partner. 74% of our simulations result in Labour remaining the largest party short of a majority, as opposed to 24% putting them above the 325 seat mark.<br>
+<p class="chart-note" id="analysisText">Based on current polling averages, the Labour Party led by Andy Burnham is projected to win 301 seats. 24 short of a simple majority in the House of Commons, but enough to form a coalition or confidence & supply agreement with the Liberal Democrats as their closest viable partner. 77% of our simulations result in Labour remaining the largest party short of a majority, as opposed to 21% putting them above the 325 seat mark.<br>
 <br>
-Reform are on course to gain 70 seats since the 2024 General Election, making them the largest net 'winner' of an election held today. However, the combined right continues to suffer from vote splitting among Reform, Restore and the Conservatives, and the prospect of a fairly disciplined tactical voting campaign forming against them. Our lower end estimates for Reform take the party back below 50 seats, while the Conservatives have a more robust rural-leaning electoral geography to aid their post-GE2024 recovery.<br>
+Reform are on course to gain 62 seats since the 2024 General Election, making them the largest net 'winner' of an election held today. However, the combined right continues to suffer from vote splitting among Reform, Restore and the Conservatives, and the prospect of a fairly disciplined tactical voting campaign forming against them. Our lower end estimates for Reform take the party back below 50 seats, while the Conservatives have a more robust rural-leaning electoral geography to aid their post-GE2024 recovery.<br>
 <br>
-The Liberal Democrats and Greens are now hovering below 10% in our polling averages, but the geography of their vote leads to two very different outcomes in terms of projected seats. Lib Dems are leading in 45 of the 68 seats they're likely to face a Conservative as their main challenger. Greens, on the other hand, face a much stronger Labour Party under Andy Burnham than Keir Starmer. We project the Green vote to shift in higher concentrations towards urban constituencies, putting North Herefordshire and Waveney Valley at risk. This opens up more opportunity to gain seats from Labour in central London, despite falling short in Holborn & St Pancras. Overall change to the Greens' seat prospects is minimal.<br>
+The Liberal Democrats and Greens are hovering below 10% in our polling averages, but the geography of their vote leads to two very different outcomes in terms of projected seats. Lib Dems are leading in 51 of the 74 seats they're likely to face a Conservative as their main challenger. Greens, on the other hand, face a much stronger Labour Party under Andy Burnham than Keir Starmer. We project the Green vote to shift in higher concentrations towards urban constituencies, putting North Herefordshire and Waveney Valley at risk. This opens up more opportunity to gain seats from Labour in central London, despite falling short in the Holborn & St Pancras by-election. Overall change to the Greens' seat prospects is minimal.<br>
 <br>
 The current political landscape lends itself to a hung parliament as the most likely outcome of an election held today. The 'left-of-centre' is at an advantage for the first time since April 2025, without having to rely on Plaid Cymru or the SNP for a parliamentary majority.<br>
 <br>
@@ -728,7 +728,7 @@ The current political landscape lends itself to a hung parliament as the most li
   <div class="map-panel">
   <div class="map-scale-wrap" id="mapScaleWrap">
     <iframe
-      src="https://flo.uri.sh/visualisation/30979720/embed"
+      src="https://flo.uri.sh/visualisation/26928540/embed"
       loading="lazy"
       style="width:100%;height:100%;border:0;display:block;"
       frameborder="0"
@@ -816,12 +816,12 @@ var FLOURISH_BASE_WIDTH = window.matchMedia("(max-width: 768px)").matches
   // Placeholder data — replace with the real projection once available.
 
   var parties = [
-    { id: 'lab', name: 'LAB', seats: 301, color: '#E4003B' },
-    { id: 'con', name: 'CON', seats: 148, color: '#0087dc' },
-    { id: 'ref', name: 'RFM', seats: 75, color: '#34D8EF' },
-    { id: 'ld', name: 'LDM', seats: 57, color: '#faa61a' },
+    { id: 'lab', name: 'LAB', seats: 302, color: '#E4003B' },
+    { id: 'con', name: 'CON', seats: 145, color: '#0087dc' },
+    { id: 'ref', name: 'RFM', seats: 67, color: '#34D8EF' },
+    { id: 'ld', name: 'LDM', seats: 63, color: '#faa61a' },
     { id: 'snp', name: 'SNP', seats: 33, color: '#fdf38e' },
-    { id: 'grn', name: 'GRN', seats: 6, color: '#6ab023' },
+    { id: 'grn', name: 'GRN', seats: 9, color: '#6ab023' },
     { id: 'dup', name: 'DUP', seats: 2, color: '#d46a4c' },
     { id: 'sf', name: 'SFN', seats: 8, color: '#326760' },
     { id: 'pc', name: 'PLC', seats: 9, color: '#005b54' },
@@ -829,7 +829,7 @@ var FLOURISH_BASE_WIDTH = window.matchMedia("(max-width: 768px)").matches
     { id: 'sdl', name: 'SDL', seats: 2, color: '#2aa82c' },
     { id: 'tuv', name: 'TUV', seats: 1, color: '#0C3A6A' },
     { id: 'res', name: 'RES', seats: 1, color: '#000055' },
-    { id: 'oth', name: 'OTH', seats: 4, color: '#999999' }
+    { id: 'oth', name: 'OTH', seats: 5, color: '#999999' }
   ];
 
   var TOTAL_SEATS = 650;
@@ -1112,33 +1112,33 @@ postHeight();
   var h2hData = [
 
             {
-      partyA: { name: 'Labour', shortName: 'LAB', color: '#E4003B', seats: 149, votePct: 37.4, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BurnhamPortrait.png' },
-      partyB: { name: 'Reform UK', shortName: 'RFM', color: '#34d8ef', seats: 29, votePct: 28.4, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/FaragePortrait.png' }
+      partyA: { name: 'Labour', shortName: 'LAB', color: '#E4003B', seats: 147, votePct: 36.6, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BurnhamPortrait.png' },
+      partyB: { name: 'Reform UK', shortName: 'RFM', color: '#34d8ef', seats: 25, votePct: 27.7, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/FaragePortrait.png' }
     },
 
                     {
-      partyA: { name: 'Conservative', shortName: 'CON', color: '#0087dc', seats: 81, votePct: 32.9, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BadenochPortraitLeft.png' },
-      partyB: { name: 'Reform UK', shortName: 'RFM', color: '#34d8ef', seats: 34, votePct: 28.8, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/FaragePortrait.png' }
+      partyA: { name: 'Conservative', shortName: 'CON', color: '#0087dc', seats: 74, votePct: 32.2, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BadenochPortraitLeft.png' },
+      partyB: { name: 'Reform UK', shortName: 'RFM', color: '#34d8ef', seats: 30, votePct: 28.3, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/FaragePortrait.png' }
     },
 
                 {
-      partyA: { name: 'Labour', shortName: 'LAB', color: '#E4003B', seats: 71, votePct: 33.7, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BurnhamPortrait.png' },
-      partyB: { name: 'Conservative', shortName: 'CON', color: '#0087DC', seats: 33, votePct: 29.4, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BadenochPortraitRight.png' }
+      partyA: { name: 'Labour', shortName: 'LAB', color: '#E4003B', seats: 71, votePct: 32.9, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BurnhamPortrait.png' },
+      partyB: { name: 'Conservative', shortName: 'CON', color: '#0087DC', seats: 34, votePct: 28.8, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BadenochPortraitRight.png' }
     },
 
                         {
-      partyA: { name: 'Lib Dem', shortName: 'LDM', color: '#FAA61A', seats: 45, votePct: 35.9, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/DaveyPortrait.png' },
-      partyB: { name: 'Conservative', shortName: 'CON', color: '#0087DC', seats: 23, votePct: 31.3, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BadenochPortraitRight.png' }
+      partyA: { name: 'Lib Dem', shortName: 'LDM', color: '#FAA61A', seats: 51, votePct: 36.2, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/DaveyPortrait.png' },
+      partyB: { name: 'Conservative', shortName: 'CON', color: '#0087DC', seats: 23, votePct: 30.3, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BadenochPortraitRight.png' }
     },
 
         {
-      partyA: { name: 'Labour', shortName: 'LAB', color: '#e4003b', seats: 58, votePct: 41.1, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BurnhamPortrait.png' },
-      partyB: { name: 'Green', shortName: 'GRN', color: '#6AB023', seats: 6, votePct: 27.4, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/PolanskiPortrait.png' }
+      partyA: { name: 'Labour', shortName: 'LAB', color: '#e4003b', seats: 61, votePct: 39.5, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/BurnhamPortrait.png' },
+      partyB: { name: 'Green', shortName: 'GRN', color: '#6AB023', seats: 9, votePct: 29.2, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/PolanskiPortrait.png' }
     },
 
                         {
-      partyA: { name: 'Lib Dem', shortName: 'LDM', color: '#FAA61A', seats: 5, votePct: 35.1, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/DaveyPortrait.png' },
-      partyB: { name: 'Reform UK', shortName: 'RFM', color: '#34d8ef', seats: 1, votePct: 26.7, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/FaragePortrait.png' }
+      partyA: { name: 'Lib Dem', shortName: 'LDM', color: '#FAA61A', seats: 5, votePct: 36.5, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/DaveyPortrait.png' },
+      partyB: { name: 'Reform UK', shortName: 'RFM', color: '#34d8ef', seats: 1, votePct: 25.0, photoUrl: 'https://raw.githubusercontent.com/nowcast-eu/united-kingdom/main/FaragePortrait.png' }
     }
 
     // Add more matchups by copying the object above, e.g.:
@@ -1201,12 +1201,12 @@ postHeight();
 (function () {
   // ---- Placeholder seat data — replace with real figures when ready ----
   var chartData = [
-    { name: 'LAB', color: '#e4003b', seats: 301 },
-    { name: 'CON', color: '#0087dc', seats: 148 },
-    { name: 'RFM', color: '#34d8ef', seats: 75 },
-    { name: 'LDM', color: '#faa61a', seats: 57 },
+    { name: 'LAB', color: '#e4003b', seats: 302 },
+    { name: 'CON', color: '#0087dc', seats: 145 },
+    { name: 'RFM', color: '#34d8ef', seats: 67 },
+    { name: 'LDM', color: '#faa61a', seats: 63 },
     { name: 'SNP', color: '#fdf38e', seats: 33 },
-    { name: 'GRN', color: '#6AB023', seats: 6 },
+    { name: 'GRN', color: '#6AB023', seats: 9 },
     { name: 'PLC', color: '#005B54', seats: 9 },
     { name: 'RES', color: '#000055', seats: 1 }
   ];
@@ -1218,12 +1218,12 @@ var MAJORITY_MARKER_SEATS = 325;
 
   // ---- Confidence ranges — match by party name, add/remove entries as needed ----
 var CONFIDENCE_RANGES = {
-  LAB: { low: 261, high: 323 },
-  CON: { low: 105, high: 172 },
-  RFM: { low: 50, high: 128 },
-  LDM: { low: 43, high: 67 },
+  LAB: { low: 259, high: 321 },
+  CON: { low: 99, high: 165 },
+  RFM: { low: 46, high: 123 },
+  LDM: { low: 54, high: 70 },
   SNP: { low: 26, high: 41 },
-  GRN: { low: 4, high: 9 },
+  GRN: { low: 6, high: 17 },
   PLC: { low: 8, high: 13 }
 };
 
