@@ -499,6 +499,7 @@ tbody tr[data-party="PLC"] td {
   flex: 1 1 0;        /* take all remaining column height */
   min-height: 60px;   /* floor so short tables don't crush the sliders */
 }
+  #slider-panel .slider-wrap { min-height: 48px; }
 
 .v-slider {
   --thumb-size: 26px;
@@ -634,6 +635,10 @@ tbody tr[data-party="PLC"] td {
 .panel-heading.second { border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 10px; }
 .concentration-country { display: none; }
 .slider-row { display: flex; justify-content: space-between; gap: 6px; flex: 1 1 0; min-height: 0; }
+.lock-randomisation-row { border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-start; padding: 5px 0 0; margin-top: 4px; flex: 0 0 auto; }
+.lock-randomisation-row[hidden] { display: none; }
+.lock-randomisation-row label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.lock-randomisation-row input { margin: 0; }
 .inc-row { display: flex; justify-content: space-between; gap: 6px; }
 
 
@@ -1285,7 +1290,7 @@ const RELATIVE_STRENGTH = {"constituencies": [
 {"name": "Slough", "LAB": 100.557530000989, "CON": 72.7023777002104, "RFM": 54.1627603876321, "LDM": 39.0157722206187, "GRN": 64.5945373644739, "RES": 54.1627603876321, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 688.134411966382},
 {"name": "Smethwick", "LAB": 142.45689555006, "CON": 54.6246179671255, "RFM": 112.915704543214, "LDM": 23.7626720634543, "GRN": 116.504194108484, "RES": 112.915704543214, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 101.75061862375},
 {"name": "Solihull West and Shirley", "LAB": 73.8342384631945, "CON": 146.572649187221, "RFM": 106.647197971301, "LDM": 138.415952176204, "GRN": 104.114960746749, "RES": 106.647197971301, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 34.2471874353181},
-{"name": "South Basildon and East Thurrock", "LAB": 90.6361660961765, "CON": 108.384482295263, "RFM": 215.32994300953, "LDM": 22.1969924007944, "GRN": 64.8354978502013, "RES": 215.32994300953, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 131.755817108165},
+{"name": "South Basildon and East Thurrock", "LAB": 87.6361660961765, "CON": 108.384482295263, "RFM": 225.32994300953, "LDM": 22.1969924007944, "GRN": 64.8354978502013, "RES": 215.32994300953, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 131.755817108165},
 {"name": "South Cambridgeshire", "LAB": 33.0121059706984, "CON": 115.800240548996, "RFM": 62.3936508057853, "LDM": 383.872687601647, "GRN": 72.2270038166642, "RES": 62.3936508057853, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 22.6025424166993},
 {"name": "South Cotswolds", "LAB": 22.3713913149628, "CON": 145.157943996051, "RFM": 68.8240174154455, "LDM": 359.945910135955, "GRN": 44.6445265211038, "RES": 68.8240174154455, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 9.45922685552039},
 {"name": "South Derbyshire", "LAB": 115.055962132614, "CON": 125.151422981643, "RFM": 137.285370247742, "LDM": 38.2443170271083, "GRN": 63.3407290677818, "RES": 137.285370247742, "SNP": 0, "PLC": 0, "SFN": 0, "DUP": 0, "ALL": 0, "UUP": 0, "SDL": 0, "TUV": 0, "OTH": 70.9107121858286},
@@ -3698,6 +3703,20 @@ function nationOf(row) {
 }
 RELATIVE_STRENGTH.constituencies.forEach(r => r.nation = nationOf(r));
 
+const OTH_GEOGRAPHY_EXPONENT = 0.8;
+const OTH_RELATIVE_STRENGTH_STATS_BY_NATION = {};
+RELATIVE_STRENGTH.constituencies.forEach(row => {
+  const stats = OTH_RELATIVE_STRENGTH_STATS_BY_NATION[row.nation] ||
+    (OTH_RELATIVE_STRENGTH_STATS_BY_NATION[row.nation] = { total: 0, count: 0 });
+  stats.total += Math.max(1, Number(row.OTH) || 0);
+  stats.count += 1;
+});
+const OTH_RELATIVE_STRENGTH_MEAN_BY_NATION = {};
+Object.keys(OTH_RELATIVE_STRENGTH_STATS_BY_NATION).forEach(n => {
+  const stats = OTH_RELATIVE_STRENGTH_STATS_BY_NATION[n];
+  OTH_RELATIVE_STRENGTH_MEAN_BY_NATION[n] = stats.total / stats.count;
+});
+
 const PREV_BY_NATION = { ENG:{}, SCO:{}, WAL:{}, NI:{} };
 RELATIVE_STRENGTH.constituencies.forEach(r => {
   const inc = CONSTITUENCY_INCUMBENTS[r.name];
@@ -3723,7 +3742,7 @@ const VOTE_CONCENTRATION_DEFAULTS = {
   "UUP": 0.00,
   "SDL": 0.00,
   "TUV": 0.00,
-  "OTH": 0.00
+  "OTH": -0.01
 };
 
   const INCUMBENT_STRENGTH_DEFAULTS = {
@@ -3753,6 +3772,22 @@ const INCUMBENT_STRENGTH_DEFAULTS_BY_NATION = {
 
 const VOTE_CONCENTRATION = {};
 const INCUMBENT_STRENGTH = {};
+let lockRandomisationEnabled = false;
+let lockedVoteShareRatios = { SCO: {}, WAL: {} };
+let lockedConcentrationRatios = {};
+
+function clearLockedRatios() {
+  lockedVoteShareRatios = { SCO: {}, WAL: {} };
+  lockedConcentrationRatios = {};
+}
+
+function deactivateLockForCountryEdit() {
+  if (!lockRandomisationEnabled) return;
+  lockRandomisationEnabled = false;
+  clearLockedRatios();
+  const lockCheckbox = document.getElementById("lock-randomisation");
+  if (lockCheckbox) lockCheckbox.checked = false;
+}
 
 // Shared defaults, then the nation's own overrides on top
 function resetNationSettings() {
@@ -3769,22 +3804,21 @@ function resetNationSettings() {
 }
 resetNationSettings();
 
-const DEFAULT_SETTINGS_SIGNATURE = JSON.stringify({
-  votes: VOTES,
-  concentration: VOTE_CONCENTRATION,
-  incumbents: INCUMBENT_STRENGTH,
-  demographics: DEMO_EFFECTS
-});
-
-function updateResetButtonState() {
-  const resetButton = document.getElementById("reset");
-  const defaultResultNote = document.getElementById("default-result-note");
-  const currentSignature = JSON.stringify({
+function settingsSignature() {
+  return JSON.stringify({
     votes: VOTES,
     concentration: VOTE_CONCENTRATION,
     incumbents: INCUMBENT_STRENGTH,
     demographics: DEMO_EFFECTS
-  });
+  }, (key, value) => typeof value === "number" ? Number(value.toFixed(8)) : value);
+}
+
+const DEFAULT_SETTINGS_SIGNATURE = settingsSignature();
+
+function updateResetButtonState() {
+  const resetButton = document.getElementById("reset");
+  const defaultResultNote = document.getElementById("default-result-note");
+  const currentSignature = settingsSignature();
   const hasChanges = currentSignature !== DEFAULT_SETTINGS_SIGNATURE;
   if (resetButton) resetButton.classList.toggle("has-changes", hasChanges);
   if (defaultResultNote) {
@@ -3899,6 +3933,10 @@ function refreshConcentrationPanel() {
   CONC_EDITABLE.forEach(p => syncConcentrationUI(p));
   const countryLabel = document.getElementById("concentration-country");
   if (countryLabel) countryLabel.textContent = ` (${NATION_TAB_NAMES[currentTab]})`;
+  const lockRow = document.querySelector(".lock-randomisation-row");
+  if (lockRow) lockRow.hidden = currentTab !== "UK";
+  const lockCheckbox = document.getElementById("lock-randomisation");
+  if (lockCheckbox) lockCheckbox.checked = lockRandomisationEnabled;
 }
 
 function renderConcentrationTable() {
@@ -3921,6 +3959,9 @@ function renderConcentrationTable() {
           </div>
         </div>`).join("")}
         </div>
+        <div class="lock-randomisation-row">
+          <label><input type="checkbox" id="lock-randomisation" ${lockRandomisationEnabled ? "checked" : ""}> Lock Scotland &amp; Wales to UK-wide values</label>
+        </div>
       </div>
       <div class="effect-block incumbent-block">
         <div class="panel-heading second">Incumbent Effects</div>
@@ -3939,6 +3980,23 @@ function renderConcentrationTable() {
 }
 
 function bindConcentrationInputs() {
+  const lockCheckbox = document.getElementById("lock-randomisation");
+  lockCheckbox.addEventListener("change", () => {
+    lockRandomisationEnabled = lockCheckbox.checked;
+    if (lockRandomisationEnabled) {
+      captureLockedVoteShareRatios();
+      captureLockedConcentrationRatios();
+      applyLockedSharesFromEngland();
+      syncConcentrationsFromEngland();
+    } else {
+      clearLockedRatios();
+    }
+    renderTable();
+    refreshConcentrationPanel();
+    calculate();
+    updateResetButtonState();
+  });
+
   // --- Concentration sliders (write to the current nation) ---
   CONC_EDITABLE.forEach(p => {
     const slider = document.getElementById(`conc-${p}`);
@@ -3946,10 +4004,18 @@ function bindConcentrationInputs() {
 
     slider.addEventListener("input", () => {
       const val = clampConcentration(parseFloat(slider.value));
-      VOTE_CONCENTRATION[currentNation()][p] = val / 100;
+      if (lockRandomisationEnabled && (currentTab === "SCO" || currentTab === "WAL")) {
+        deactivateLockForCountryEdit();
+      }
+      if (lockRandomisationEnabled) {
+        syncLockedConcentrationFromInput(p, currentNation(), val / 100);
+      } else {
+        VOTE_CONCENTRATION[currentNation()][p] = val / 100;
+      }
       setConcentrationReadout(readout, val);
       paintSlider(slider);
       calculateThrottled();
+      updateResetButtonState();
     });
   });
 
@@ -4043,9 +4109,14 @@ function renderTable() {
       const label = p === "--divider-scotland-wales--" ? "Scotland & Wales" : "Northern Ireland";
       return `<tr class="divider-row"><td colspan="3">${label}</td></tr>`;
     }
-    const editable = own.includes(p) && p !== "OTH";
-    const val = editable ? (VOTES[nation][p] || 0).toFixed(1) : "0.0";
-    const calculatedTitle = p === "OTH" ? "Calculated automatically"
+    const weightedRegionalInput = currentTab === "UK" && lockRandomisationEnabled && (p === "SNP" || p === "PLC");
+    const editable = (own.includes(p) && p !== "OTH") || weightedRegionalInput;
+    const regionalNation = p === "SNP" ? "SCO" : "WAL";
+    const val = weightedRegionalInput ? ukShare(p).toFixed(1)
+      : editable ? (VOTES[nation][p] || 0).toFixed(1) : "0.0";
+    const inputMax = "100";
+    const inputStep = "0.1";
+    const calculatedTitle = editable ? null : p === "OTH" ? "Calculated automatically"
       : p === "SNP" ? "Calculated from Scotland tab"
       : p === "PLC" ? "Calculated from Wales tab"
       : UK_EXTRA.slice(2).includes(p) ? "Calculated from N. Ireland tab"
@@ -4055,7 +4126,7 @@ function renderTable() {
         <td class="party-column" style="--party-color:${PARTY_COLORS[p]}">${p}</td>
         <td>
           <div class="input-wrapper"${calculatedTitle ? ` title="${calculatedTitle}"` : ""}>
-            <input type="number" id="votes-${p}" data-party="${p}" value="${val}" ${editable ? 'min="0" max="100" step="0.1"' : 'disabled'}>
+            <input type="number" id="votes-${p}" data-party="${p}" value="${val}" ${editable ? `min="0" max="${inputMax}" step="${inputStep}"` : 'disabled'}>
             <span class="percent-sign">%</span>
           </div>
         </td>
@@ -4066,28 +4137,39 @@ function renderTable() {
   const inputs = document.querySelectorAll('#tbody input:not(:disabled)');
   inputs.forEach((input, index) => {
     const party = input.dataset.party;
+    const weightedRegionalInput = currentTab === "UK" && lockRandomisationEnabled && (party === "SNP" || party === "PLC");
     let originalValue = input.value;
+    let originalRegionalValues = null;
     let hasChanged = false;
 
     input.addEventListener('focus', () => {
       originalValue = input.value;
+      if (weightedRegionalInput) {
+        const regionalNation = party === "SNP" ? "SCO" : "WAL";
+        originalRegionalValues = { ...VOTES[regionalNation] };
+      }
       input.value = '';
       hasChanged = false;
     });
 
     input.addEventListener('input', () => {
       hasChanged = true;
-      const v = parseFloat(input.value);
-      VOTES[nation][party] = isNaN(v) ? 0 : v;
+      applyVoteInput(nation, party, input.value);
       refreshCalculated();
       calculateThrottled();
+      updateResetButtonState();
     });
 
     input.addEventListener('blur', () => {
       const v = parseFloat(input.value);
       if (isNaN(v)) {
         input.value = originalValue;
-        VOTES[nation][party] = parseFloat(originalValue) || 0;
+        if (weightedRegionalInput && originalRegionalValues !== null) {
+          const regionalNation = party === "SNP" ? "SCO" : "WAL";
+          VOTES[regionalNation] = { ...originalRegionalValues };
+        } else {
+          applyVoteInput(nation, party, originalValue);
+        }
         refreshCalculated();
         updateResetButtonState();
       } else {
@@ -4172,7 +4254,13 @@ function applyStrengthToRow(row, target) {
   const inc  = INCUMBENT_STRENGTH[row.nation];
 
   PARTIES.forEach(p => {
-    const strength = (Number(row[p]) || 0) / 100;   // 100 -> 1.00
+    const rawStrength = Number(row[p]) || 0;
+    let adjustedStrength = rawStrength;
+    if (p === "OTH") {
+      const mean = OTH_RELATIVE_STRENGTH_MEAN_BY_NATION[row.nation] || 1;
+      adjustedStrength = Math.max(1, mean * Math.pow(Math.max(1, rawStrength) / mean, OTH_GEOGRAPHY_EXPONENT));
+    }
+    const strength = adjustedStrength / 100;
     const demographicStrength = strength * demographicMultiplier(row.name, p);
 
     // Apply concentration to local strength after demographic effects.
@@ -4209,6 +4297,212 @@ function nationShare(n, p) {
 }
 function ukShare(p) {
   return Object.keys(NATION_WEIGHTS).reduce((a, n) => a + NATION_WEIGHTS[n] * nationShare(n, p), 0);
+}
+
+function defaultUkWideShare(p) {
+  return Object.keys(NATION_WEIGHTS).reduce((sum, n) => {
+    return sum + NATION_WEIGHTS[n] * ((DEFAULTS_BY_NATION[n] && DEFAULTS_BY_NATION[n][p]) || 0);
+  }, 0);
+}
+
+function countryVoteRatio(n, p) {
+  if (lockRandomisationEnabled && lockedVoteShareRatios[n] &&
+      lockedVoteShareRatios[n][p] !== undefined) {
+    return lockedVoteShareRatios[n][p];
+  }
+  const defaultUkShare = defaultUkWideShare(p);
+  if (defaultUkShare === 0) return 1;
+  return ((DEFAULTS_BY_NATION[n] && DEFAULTS_BY_NATION[n][p]) || 0) / defaultUkShare;
+}
+
+function lockedShareParties() {
+  return NATION_PARTIES.SCO.filter(p =>
+    p !== "SNP" && p !== "OTH" && p !== "RES" &&
+    NATION_PARTIES.WAL.includes(p) && NATION_PARTIES.ENG.includes(p)
+  );
+}
+
+function captureLockedVoteShareRatios() {
+  const ratios = { SCO: {}, WAL: {} };
+  lockedShareParties().forEach(p => {
+    const ukValue = ukShare(p);
+    ["SCO", "WAL"].forEach(n => {
+      ratios[n][p] = ukValue > 0 ? (VOTES[n][p] || 0) / ukValue : 1;
+    });
+  });
+  lockedVoteShareRatios = ratios;
+}
+
+function syncLockedResShare(value) {
+  NATIONS.filter(n => NATION_PARTIES[n].includes("RES"))
+    .forEach(n => VOTES[n].RES = value);
+}
+
+function lockedResShareFromCurrentValues() {
+  const nations = NATIONS.filter(n => NATION_PARTIES[n].includes("RES"));
+  const totalWeight = nations.reduce((sum, n) => sum + NATION_WEIGHTS[n], 0);
+  if (totalWeight === 0) return 0;
+  return nations.reduce((sum, n) => sum + NATION_WEIGHTS[n] * (VOTES[n].RES || 0), 0) / totalWeight;
+}
+
+function syncLockedShareFromEngland(p) {
+  const scoRatio = countryVoteRatio("SCO", p);
+  const walRatio = countryVoteRatio("WAL", p);
+  const denominator = 1 - NATION_WEIGHTS.SCO * scoRatio - NATION_WEIGHTS.WAL * walRatio;
+  if (denominator <= 0) throw new Error(`Cannot lock ${p} vote shares: invalid default ratios`);
+
+  const ukValue = (
+    NATION_WEIGHTS.ENG * (VOTES.ENG[p] || 0) +
+    NATION_WEIGHTS.NI * nationShare("NI", p)
+  ) / denominator;
+  VOTES.SCO[p] = scoRatio * ukValue;
+  VOTES.WAL[p] = walRatio * ukValue;
+}
+
+function syncLockedShareFromCountry(p, n, value) {
+  const sourceRatio = countryVoteRatio(n, p);
+  if (sourceRatio <= 0) return;
+
+  const ukValue = value / sourceRatio;
+  VOTES[n][p] = value;
+  const otherNation = n === "SCO" ? "WAL" : "SCO";
+  VOTES[otherNation][p] = countryVoteRatio(otherNation, p) * ukValue;
+  VOTES.ENG[p] = (
+    ukValue -
+    NATION_WEIGHTS.SCO * VOTES.SCO[p] -
+    NATION_WEIGHTS.WAL * VOTES.WAL[p] -
+    NATION_WEIGHTS.NI * nationShare("NI", p)
+  ) / NATION_WEIGHTS.ENG;
+}
+
+function applyLockedSharesFromEngland() {
+  lockedShareParties().forEach(p => syncLockedShareFromEngland(p));
+  syncLockedResShare(lockedResShareFromCurrentValues());
+}
+
+function captureLockedConcentrationRatios() {
+  const ratios = {};
+  CONC_EDITABLE.forEach(p => {
+    const nations = NATIONS.filter(n => NATION_PARTIES[n].includes(p));
+    const sourceNation = NATION_PARTIES.ENG.includes(p)
+      ? "ENG"
+      : nations[0];
+    if (!sourceNation) return;
+
+    const currentValues = {};
+    nations.forEach(n => currentValues[n] = VOTE_CONCENTRATION[n][p]);
+    let baseValue = currentValues[sourceNation];
+    if (baseValue === 0) {
+      const nonzeroNation = nations.find(n => currentValues[n] !== 0);
+      if (nonzeroNation) {
+        baseValue = currentValues[nonzeroNation];
+        VOTE_CONCENTRATION[sourceNation][p] = baseValue;
+      }
+    }
+
+    ratios[p] = {};
+    nations.forEach(n => {
+      ratios[p][n] = n === sourceNation || baseValue === 0
+        ? 1
+        : currentValues[n] / baseValue;
+    });
+  });
+  lockedConcentrationRatios = ratios;
+}
+
+function syncConcentrationsFromEngland() {
+  CONC_EDITABLE.forEach(p => {
+    const sourceNation = NATION_PARTIES.ENG.includes(p)
+      ? "ENG"
+      : NATIONS.find(n => NATION_PARTIES[n].includes(p));
+    if (!sourceNation) return;
+    const baseValue = VOTE_CONCENTRATION[sourceNation][p];
+    const ratios = lockedConcentrationRatios[p] || {};
+    NATIONS.filter(n => NATION_PARTIES[n].includes(p))
+      .forEach(n => {
+        const ratio = ratios[n] === undefined ? 1 : ratios[n];
+        VOTE_CONCENTRATION[n][p] = baseValue * ratio;
+      });
+  });
+}
+
+function syncLockedConcentrationFromInput(p, n, value) {
+  const sourceNation = NATION_PARTIES.ENG.includes(p)
+    ? "ENG"
+    : NATIONS.find(nation => NATION_PARTIES[nation].includes(p));
+  if (!sourceNation) return;
+
+  if (n === sourceNation) {
+    VOTE_CONCENTRATION[sourceNation][p] = value;
+    syncConcentrationsFromEngland();
+    return;
+  }
+
+  const baseValue = VOTE_CONCENTRATION[sourceNation][p];
+  if (baseValue === 0) {
+    VOTE_CONCENTRATION[sourceNation][p] = value;
+    syncConcentrationsFromEngland();
+    return;
+  }
+
+  VOTE_CONCENTRATION[n][p] = value;
+  lockedConcentrationRatios[p][n] = value / baseValue;
+}
+
+function normalizeNationAroundFixedParty(n, fixedParty, total) {
+  const preserveLockedRes = lockRandomisationEnabled && fixedParty !== "RES" && NATION_PARTIES[n].includes("RES");
+  const otherParties = NATION_PARTIES[n].filter(p =>
+    p !== "OTH" && p !== fixedParty && !(preserveLockedRes && p === "RES")
+  );
+  const fixedPartyShare = Number(VOTES[n][fixedParty]) || 0;
+  if (preserveLockedRes) {
+    const targetWithFixedParty = Math.max(total, fixedPartyShare);
+    const lockedResShare = Number(VOTES[n].RES) || 0;
+    if (fixedPartyShare + lockedResShare > targetWithFixedParty) {
+      syncLockedResShare(Math.max(0, targetWithFixedParty - fixedPartyShare));
+    }
+  }
+  const fixedShare = fixedPartyShare + (preserveLockedRes ? (Number(VOTES[n].RES) || 0) : 0);
+  const targetTotal = Math.max(total, fixedShare);
+  const remaining = targetTotal - fixedShare;
+
+  const otherTotal = otherParties.reduce((sum, p) => sum + (Number(VOTES[n][p]) || 0), 0);
+  if (otherTotal > 0) {
+    const scale = remaining / otherTotal;
+    otherParties.forEach(p => VOTES[n][p] = (Number(VOTES[n][p]) || 0) * scale);
+  } else if (remaining > 0) {
+    const equalShare = remaining / otherParties.length;
+    otherParties.forEach(p => VOTES[n][p] = equalShare);
+  }
+}
+
+function applyVoteInput(nation, party, rawValue) {
+  const parsed = parseFloat(rawValue);
+  const value = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+
+  if (lockRandomisationEnabled && (nation === "SCO" || nation === "WAL")) {
+    deactivateLockForCountryEdit();
+  }
+
+  if (currentTab === "UK" && lockRandomisationEnabled && (party === "SNP" || party === "PLC")) {
+    const regionalNation = party === "SNP" ? "SCO" : "WAL";
+    const weight = NATION_WEIGHTS[regionalNation];
+    const ukValue = Math.min(value, 100);
+    VOTES[regionalNation][party] = Math.min(100, ukValue / weight);
+    normalizeNationAroundFixedParty(regionalNation, party, 98);
+    return ukValue;
+  }
+
+  VOTES[nation][party] = value;
+  if (!lockRandomisationEnabled) return value;
+  if (party === "RES") {
+    syncLockedResShare(value);
+  } else if (nation === "ENG" && lockedShareParties().includes(party)) {
+    syncLockedShareFromEngland(party);
+  } else if ((nation === "SCO" || nation === "WAL") && lockedShareParties().includes(party)) {
+    syncLockedShareFromCountry(party, nation, value);
+  }
+  return value;
 }
 
 /* ---- National normalisation ("raking") ---- */
@@ -4341,6 +4635,9 @@ function calculate() {
 /* ---- Reset ---- */
 document.getElementById('reset').addEventListener('click', () => {
 
+  lockRandomisationEnabled = false;
+  clearLockedRatios();
+  document.getElementById("lock-randomisation").checked = false;
   Object.keys(DEFAULTS_BY_NATION).forEach(n => { VOTES[n] = { ...DEFAULTS_BY_NATION[n] }; });
   renderTable();
 
@@ -4395,34 +4692,94 @@ document.getElementById('randomise').addEventListener('click', () => {
     return scaled;
   }
 
-  // each nation: its editable parties share 96%, leaving 4% for OTH
-  Object.keys(NATION_PARTIES).forEach(n => {
+  function normalizeNationVotes(n, total) {
     const ps = NATION_PARTIES[n].filter(p => p !== "OTH");
-    const vals = randomNormalised(ps.length, 96);
+    const sum = ps.reduce((a, p) => a + (VOTES[n][p] || 0), 0);
+    if (sum <= 0) throw new Error(`Cannot normalize randomised votes for ${n}: total is not positive`);
+
+    const scaled = ps.map(p => Math.round((VOTES[n][p] / sum) * total * 10) / 10);
+    const scaledSum = scaled.reduce((a, value) => a + value, 0);
+    const largestIndex = scaled.reduce((best, value, index) => value > scaled[best] ? index : best, 0);
+    scaled[largestIndex] = Math.round((scaled[largestIndex] + total - scaledSum) * 10) / 10;
+    ps.forEach((p, index) => VOTES[n][p] = scaled[index]);
+  }
+
+  function applyCountryVoteLocks(ukShares) {
+    ["SCO", "WAL"].forEach(n => {
+      const uniqueParty = n === "SCO" ? "SNP" : "PLC";
+      NATION_PARTIES[n].filter(p => p !== "OTH" && p !== uniqueParty).forEach(p => {
+        VOTES[n][p] = ukShares[p] * countryVoteRatio(n, p);
+      });
+      normalizeNationVotes(n, 98);
+    });
+  }
+
+  const nationsToRandomise = currentTab === "UK"
+    ? Object.keys(NATION_PARTIES)
+    : [currentNation()];
+
+  // Keep OTH at 2% in Scotland and Wales, and 4% elsewhere.
+  nationsToRandomise.forEach(n => {
+    const ps = NATION_PARTIES[n].filter(p => p !== "OTH");
+    const total = n === "SCO" || n === "WAL" ? 98 : 96;
+    const vals = randomNormalised(ps.length, total);
     ps.forEach((p, j) => VOTES[n][p] = vals[j]);
   });
 
+  if (currentTab === "UK" && lockRandomisationEnabled) {
+    const ukShares = Object.fromEntries(PARTIES.map(p => [p, ukShare(p)]));
+    applyCountryVoteLocks(ukShares);
+    syncLockedResShare(lockedResShareFromCurrentValues());
+    NATIONS.filter(n => NATION_PARTIES[n].includes("RES")).forEach(n => {
+      normalizeNationAroundFixedParty(n, "RES", n === "SCO" || n === "WAL" ? 98 : 96);
+    });
+  } else if (lockRandomisationEnabled) {
+    const n = currentNation();
+    if (NATION_PARTIES[n].includes("RES")) {
+      syncLockedResShare(VOTES[n].RES || 0);
+      normalizeNationAroundFixedParty(n, "RES", n === "SCO" || n === "WAL" ? 98 : 96);
+    }
+  }
+
   // efficiency: normal around each nation's own defaults
-  NATIONS.forEach(n => {
-    CONC_EDITABLE.filter(p => NATION_PARTIES[n].includes(p)).forEach(p => {
-      const d = randomAround(efficiencyDefault(n, p), RANDOM_SD.efficiency, -50, 50, 0.5);
-      VOTE_CONCENTRATION[n][p] = d / 100;
+  if (currentTab === "UK" && lockRandomisationEnabled) {
+    CONC_EDITABLE.forEach(p => {
+      const sourceNation = NATION_PARTIES.ENG.includes(p)
+        ? "ENG"
+        : NATIONS.find(n => NATION_PARTIES[n].includes(p));
+      if (!sourceNation) return;
+      const d = randomAround(efficiencyDefault(sourceNation, p), RANDOM_SD.efficiency, -50, 50, 0.5);
+      VOTE_CONCENTRATION[sourceNation][p] = d / 100;
     });
-    Object.keys(INCUMBENT_STRENGTH[n]).forEach(p => {
-      INCUMBENT_STRENGTH[n][p] = 0;
+    syncConcentrationsFromEngland();
+  } else {
+    nationsToRandomise.forEach(n => {
+      CONC_EDITABLE.filter(p => NATION_PARTIES[n].includes(p)).forEach(p => {
+        const d = randomAround(efficiencyDefault(n, p), RANDOM_SD.efficiency, -50, 50, 0.5);
+        VOTE_CONCENTRATION[n][p] = d / 100;
+      });
     });
-  });
+  }
+
+  if (currentTab === "UK") {
+    // Keep the existing UK-wide randomisation behaviour.
+    NATIONS.forEach(n => {
+      Object.keys(INCUMBENT_STRENGTH[n]).forEach(p => {
+        INCUMBENT_STRENGTH[n][p] = 0;
+      });
+    });
+
+    // demographic effects: normal around their defaults (0 unless set in DEMO_DEFAULTS)
+    DEMO_CATEGORIES.forEach(c => {
+      DEMO_PARTIES.forEach(p => {
+        const centre = (DEMO_DEFAULTS[c.key] && DEMO_DEFAULTS[c.key][p]) || 0;
+        DEMO_EFFECTS[c.key][p] = randomAround(centre, RANDOM_SD.demographic, -100, 100, 1);
+      });
+    });
+    syncDemographicUI();
+  }
+
   refreshConcentrationPanel();
-
-  // demographic effects: normal around their defaults (0 unless set in DEMO_DEFAULTS)
-  DEMO_CATEGORIES.forEach(c => {
-    DEMO_PARTIES.forEach(p => {
-      const centre = (DEMO_DEFAULTS[c.key] && DEMO_DEFAULTS[c.key][p]) || 0;
-      DEMO_EFFECTS[c.key][p] = randomAround(centre, RANDOM_SD.demographic, -100, 100, 1);
-    });
-  });
-  syncDemographicUI();
-
   renderTable();
   calculate();
   updateResetButtonState();
