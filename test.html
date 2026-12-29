@@ -22,16 +22,29 @@ button{cursor:pointer}
 svg{display:block;width:100%}
 svg text{font-family:inherit}
 #cols{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
+#cols>div{position:relative}
 @media (max-width:560px){#cols{grid-template-columns:1fr}main{padding:12px}}
 #map{height:auto}
-#map path.divider{fill:none;stroke:#999;stroke-width:1.2;stroke-dasharray:4 3;pointer-events:none}
+#map-controls{position:absolute;left:8px;top:8px;z-index:5;display:flex;align-items:flex-start;gap:6px;border-bottom:2px solid #111;padding:0 1px 2px}
+#map-year-label{font-weight:700;font-size:20px;line-height:25px;font-variant-numeric:tabular-nums}
+#year-picker{position:relative}
+#year-picker-button{width:22px;height:25px;padding:0;border:0;border-radius:0;background:transparent;display:flex;align-items:center;justify-content:center}
+#year-picker-button::after{content:"";width:7px;height:7px;border-right:3px solid #111;border-bottom:3px solid #111;transform:translateY(-2px) rotate(45deg)}
+#year-picker.open #year-picker-button::after{transform:translateY(3px) rotate(225deg)}
+#year-menu{position:absolute;left:-58px;top:31px;width:112px;max-height:260px;overflow-y:auto;margin:0;padding:6px 0;list-style:none;background:#fff;border:2px solid #111;border-radius:5px;box-shadow:none;z-index:12}
+#year-menu[hidden]{display:none}
+#year-menu button{display:block;width:100%;border:0;border-radius:0;text-align:left;padding:6px 10px;font-size:18px;font-weight:400;color:#111;background:#fff}
+#year-menu button:hover,#year-menu button:focus-visible{background:#f2f2f2}
+#year-menu button[aria-current="true"]{font-weight:800}
+#map path.divider{fill:none;stroke:#999999;stroke-width:1.2;stroke-dasharray:4 3;pointer-events:none}
 #map path{fill:#f2f2f2;stroke:#fff;stroke-width:.6;transition:fill .15s;vector-effect:non-scaling-stroke;cursor:pointer}
 #map path:hover{filter:brightness(.85)}
 #map.has-sel path:not(.on){fill-opacity:.3}
 #bars g{transition:opacity .15s}
 #bars g.dim{opacity:.25}
-#map path.on{stroke:#111;stroke-width:1.6}
+#map path.on{stroke:#111;stroke-width:.6}
 #map path.off{cursor:default}
+#map path.off{fill:#dcdcdc}
 #map path.off:hover{filter:none}
 #map path:focus{outline:none}
 #map path:focus-visible{stroke:#000;stroke-width:2;outline:none}
@@ -53,7 +66,7 @@ footer a{color:#06c}
      2024 and later projections show sample data only when rows are not supplied here.
      ======================================================================== -->
 <script type="text/plain" id="results">
-year,county,CON,LAB,LDM,UKIP,RFM,GRN,RES,SNP,PC,OTH
+year,county,CON,LAB,LDM,UKIP,RFM,GRN,SNP,PC,OTH,RES
 1983,Bedfordshire,141424,62686,72981,,,,,,344
 1983,Berkshire,202447,59121,103957,,,,,,4514
 1983,Bristol,87266,68263,48528,,,,,,2357
@@ -605,7 +618,7 @@ year,county,CON,LAB,LDM,UKIP,RFM,GRN,RES,SNP,PC,OTH
 2026P,Derbyshire,108566,163357,19280,0,130586,38599,25070,0,0,3237
 2026P,Devon,153560,95799,126178,0,138310,41080,24183,0,0,0
 2026P,Dorset,115760,60783,76272,0,83743,24128,14618,0,0,2239
-2026P,East Yorkshire,54107,74177,15182,0,72969,13881,14272,0,0,0
+2026P,East Riding of Yorkshire,54107,74177,15182,0,72969,13881,14272,0,0,0
 2026P,East Sussex,125499,110041,93115,0,97249,91468,16156,0,0,6391
 2026P,Essex,243416,161813,62317,0,247854,57230,48305,0,0,3133
 2026P,Gloucestershire,136427,81224,100360,0,82954,39078,13693,0,0,0
@@ -634,7 +647,7 @@ year,county,CON,LAB,LDM,UKIP,RFM,GRN,RES,SNP,PC,OTH
 2026P,Surrey,204671,58513,182216,0,105234,39497,17440,0,0,0
 2026P,Tyne & Wear,42838,181494,24639,0,124010,53973,24418,0,0,3581
 2026P,Warwickshire,78649,69887,37411,0,67610,21624,11929,0,0,0
-2026P,West Midlands Metro,197007,308299,44533,0,241334,116770,45722,0,0,49063
+2026P,West Midlands,197007,308299,44533,0,241334,116770,45722,0,0,49063
 2026P,West Sussex,91939,53352,55763,0,70464,23368,12236,0,0,0
 2026P,West Yorkshire,138646,333310,35106,0,199437,121667,38228,0,0,25486
 2026P,Wiltshire,105345,63578,64321,0,68832,19531,12021,0,0,0
@@ -656,10 +669,16 @@ year,county,CON,LAB,LDM,UKIP,RFM,GRN,RES,SNP,PC,OTH
 <div id="cols">
   <svg id="bars" role="img" aria-label="Stacked vote share by election"></svg>
   <div>
+    <div id="map-controls">
+      <span id="map-year-label">2026</span>
+      <div id="year-picker">
+        <button id="year-picker-button" type="button" aria-label="Choose a year" aria-haspopup="menu" aria-expanded="false"></button>
+        <div id="year-menu" role="menu" hidden></div>
+      </div>
+    </div>
     <svg id="map" aria-label="Map of UK ceremonial counties"></svg>
   </div>
 </div>
-<details><summary>Data table</summary><div class="scroll" id="table"></div></details>
 <footer>Boundaries: simplified from <a href="https://www.naturalearthdata.com/">Natural Earth</a> via <a href="https://github.com/markmarkoh/datamaps">datamaps</a> (MIT). Northern Ireland is included in UK totals only.</footer>
 </main>
 <div id="tip"></div>
@@ -675,13 +694,14 @@ const PARTIES = {
   LDM:["#FAA61A","#222","ld|alliance|lib dem|libdem|liberal democrat|liberal democrats|alliance (sdp-lib)|sdp-liberal alliance|sdp|liberal"],
   SNP:["#FDF38E","#222","scottish national party"],
   PC:["#005B54","#fff","plaid|plaid cymru"],
-  OTH:["#dcdcdc","#222","other|others|independent|ind|apni|alliance party|alliance party of northern ireland|sf|sinn fein|sinn féin|sdlp|social democratic and labour party|dup|democratic unionist party|uup|ulster unionist party|tuv|traditional unionist voice|ukup|pup"],
+  OTH:["#dcdcdc","#fff","other|others|independent|ind|apni|alliance party|alliance party of northern ireland|sf|sinn fein|sinn féin|sdlp|social democratic and labour party|dup|democratic unionist party|uup|ulster unionist party|tuv|traditional unionist voice|ukup|pup"],
   CON:["#0087DC","#fff","conservative|conservatives"],
   RFM:["#35D8F0","#222","reform|reform uk|ref|ruk|brexit party|brexit|brx"],
   UKIP:["#AA00D4","#fff","uk independence party"],
   BNP:["#000000","#fff","british national party"],
   RES:["#000055","#fff","restore|restore britain"]
 };
+const BAR_PARTY_ORDER = ["PC","GRN","SNP","LAB","LDM","OTH","CON","RFM","UKIP","BNP","RES"];
 const AREA_ALIASES = {"london":"greater-london","city of london":"greater-london","rutland":"leicestershire","durham":"county-durham","bristol city of":"bristol","city of bristol":"bristol",
   "east riding":"east-riding-of-yorkshire"};
 const LOCKED = "northern-ireland";   // drawn and counted in UK totals, but not selectable
@@ -739,6 +759,17 @@ function parse(text){
     if(!/^\d{4}P?$/.test(year)){bad++;continue;}
     if(!area){badAreas.add(r[ia]);continue;}
     if(ip>=0&&iv>=0) add(year,area,r[ip],r[iv]);
+    else if(year==='2026P'){
+      add(year,area,'CON',r[2]);
+      add(year,area,'LAB',r[3]);
+      add(year,area,'LDM',r[4]);
+      add(year,area,'RFM',r[6]);
+      add(year,area,'GRN',r[7]);
+      add(year,area,'RES',r[8]);
+      add(year,area,'SNP',r[9]);
+      add(year,area,'PC',r[10]);
+      add(year,area,'OTH',r[11]);
+    }
     else head.forEach((p,i)=>{ if(i!==iy&&i!==ia&&!['electorate','total','turnout'].includes(h[i])) add(year,area,p.trim(),r[i]); });
   }
   if(!Object.keys(data).length) throw new Error('No usable rows found.');
@@ -772,6 +803,7 @@ function sample(){
 function setData(d){
   DATA=d;
   years=Object.keys(DATA).sort((a,b)=>parseInt(a)-parseInt(b)||a.length-b.length);
+  $('year-menu').innerHTML=years.map(y=>`<button type="button" role="menuitem" data-year="${esc(y)}">${y.slice(0,4)}</button>`).join('');
 }
 // Sum votes over the selected areas, per year
 function aggregate(){
@@ -848,27 +880,31 @@ function drawLine(rows){
   $('legend').innerHTML=parties.map(p=>`<span><i style="background:${LINE_COLOUR[p]||PARTIES[p][0]}"></i>${p}</span>`).join('');
 }
 function drawBars(rows){
-  const svg=$('bars'), W=Math.max(300,svg.clientWidth), L=58;
+  const svg=$('bars'), W=Math.max(300,svg.clientWidth), L=42;
   // Row pitch is chosen so the bar stack is as tall as the map beside it
   const stacked=matchMedia('(max-width:560px)').matches, hasProj=rows.some(r=>r.proj);
   const mapH=map.parentElement.clientWidth*MAP.h/MAP.w;
   const pitch=stacked?24:Math.max(20,Math.min(42,(mapH-(hasProj?28:0))/Math.max(1,rows.length)));
   const gap=Math.round(pitch*.26*10)/10, bh=pitch-gap;
   let s='', y=0; const segs=[]; let projHead=false;
-  for(const r of rows){
+  for(const [i,r] of rows.entries()){
     if(r.proj&&!projHead){projHead=true; y+=8; s+=`<text x="0" y="${y+12}" font-weight="700">Projection</text>`; y+=20;}
     s+=`<g data-row="${r.year}"><rect data-year="${r.year}" x="0" y="${y-gap/2}" width="${W}" height="${bh+gap}" fill="transparent"/>`;
     s+=`<text pointer-events="none" x="0" y="${y+bh/2+4}" font-size="13">${r.year.slice(0,4)}${star(r)}</text>`;
     let x=L;
-    for(const p of Object.keys(PARTIES)){
+    for(const p of BAR_PARTY_ORDER){
       const v=r.share[p]; if(!v) continue;
       const w=v/100*(W-L);
       s+=`<rect data-i="${segs.length}" data-year="${r.year}" x="${x}" y="${y}" width="${Math.max(0,w-(w>3?1:0))}" height="${bh}" fill="${PARTIES[p][0]}"/>`;
-      if(w>30) s+=`<text x="${x+7}" y="${y+bh/2+4}" font-size="12" fill="${PARTIES[p][1]}" pointer-events="none">${Math.round(v)}%</text>`;
+      if(w>30) s+=`<text x="${x+7}" y="${y+bh/2+4}" font-size="12" font-weight="600" fill="#fff" pointer-events="none">${Math.round(v)}%</text>`;
       segs.push({r,p,v}); x+=w;
     }
     if(!r.total) s+=`<text x="${L}" y="${y+bh/2+4}" fill="#888">No data for this selection</text>`;
     if(r.proj&&r.total) s+=`<line x1="${L+(W-L)/2}" x2="${L+(W-L)/2}" y1="${y-6}" y2="${y+bh+6}" stroke="#000" stroke-width="2"/>`;
+    const nextRow=rows[i+1];
+    if(nextRow && !(r.year==='2024' && nextRow.year==='2026P')){
+      s+=`<line x1="0" x2="${W}" y1="${y+bh+gap/2}" y2="${y+bh+gap/2}" stroke="#d8d8d8" stroke-width="1" pointer-events="none"/>`;
+    }
     s+='</g>';
     y+=bh+gap;
   }
@@ -880,25 +916,54 @@ function drawBars(rows){
     const g=segs[e.target.dataset?.i]; if(!g) return hide();
     tip(e,`<b>${label(g.r)}: ${g.p}</b><br>${g.v.toFixed(1)}% (${Math.round(g.r.votes[g.p]).toLocaleString('en-GB')} votes)`);
   };
+  svg.onclick=e=>{
+    const yr=e.target.dataset?.year;
+    if(!yr) return;
+    if(pinnedBarYear===yr){
+      pinnedBarYear=null;
+      lockedYear=null;
+      hoverYear=null;
+      $('map-year-label').textContent=yearLabel(defaultYear());
+      document.querySelectorAll('#year-menu button').forEach(button=>button.setAttribute('aria-current','false'));
+    }else{
+      pinnedBarYear=yr;
+      lockedYear=null;
+      hoverYear=yr;
+      $('map-year-label').textContent=yearLabel(yr);
+      document.querySelectorAll('#year-menu button').forEach(button=>button.setAttribute('aria-current','false'));
+    }
+    paintMap();
+    fadeBars();
+  };
   // mouse: revert on leave. Touch: a tapped year stays until you tap outside the bars
   svg.onpointerleave=e=>{hide();if(e.pointerType==='mouse') setHover(null);};
 }
-document.addEventListener('pointerdown',e=>{if(!$('bars').contains(e.target)&&!$('map').contains(e.target)) setHover(null);});
-function drawTable(rows){
-  const ps=Object.keys(PARTIES).filter(p=>rows.some(r=>r.votes[p]));
-  $('table').innerHTML=`<table><tr><th>Election</th>${ps.map(p=>`<th>${p} %</th>`).join('')}<th>Total votes</th></tr>`+
-    rows.map(r=>`<tr><th>${label(r)}${star(r)}</th>${ps.map(p=>`<td>${r.share[p]?.toFixed(1)??'–'}</td>`).join('')}<td>${Math.round(r.total).toLocaleString('en-GB')}</td></tr>`).join('')+'</table>';
-}
+document.addEventListener('pointerdown',e=>{if(!$('bars').contains(e.target)&&!$('map').contains(e.target)&&!lockedYear){pinnedBarYear=null;hoverYear=null;$('map-year-label').textContent=yearLabel(defaultYear());paintMap();fadeBars();}});
 function render(){
   const rows=aggregate();
   $('title').textContent=`${BRAND} | ${selectionName()}`;
-  document.querySelectorAll('#map path[data-id]:not(.off)').forEach(p=>{const on=selected.has(p.dataset.id);p.classList.toggle('on',on);p.setAttribute('aria-pressed',on);});
+  const divider=map.querySelector('.divider');
+  MAP.areas.forEach(a=>{
+    const p=map.querySelector(`path[data-id="${a.id}"]`);
+    if(p&&!selected.has(a.id)) map.insertBefore(p,divider);
+  });
+  MAP.areas.forEach(a=>{
+    const p=map.querySelector(`path[data-id="${a.id}"]`);
+    if(p&&selected.has(a.id)){
+      p.classList.add('on');
+      p.setAttribute('aria-pressed','true');
+      map.insertBefore(p,divider);
+    }else if(p){
+      p.classList.remove('on');
+      p.setAttribute('aria-pressed','false');
+    }
+  });
   map.classList.toggle('has-sel',selected.size>0);
   const gaps=rows.filter(r=>r.missing.length);
   $('warn').textContent=gaps.length?'* Incomplete total. No data for: '+gaps.map(r=>`${label(r)} (${r.missing.length>3?r.missing.length+' areas':r.missing.join(', ')})`).join('; '):'';
   $('chips').innerHTML=selected.size&&selected.size<=12?[...selected].map(i=>`<button class="chip" data-id="${i}">${esc(byId[i].name)} ✕</button>`).join(''):
     selected.size?`<span>${selected.size} areas selected</span>`:'<span>Click the map to select areas. Click again to remove.</span>';
-  drawLine(rows); drawBars(rows); drawTable(rows); paintMap(); fadeBars();
+  drawLine(rows); drawBars(rows); paintMap(); fadeBars();
 }
 
 /* ---------- interaction ---------- */
@@ -915,21 +980,36 @@ map.innerHTML=MAP.areas.map(a=>a.id===LOCKED?`<path class="off" data-id="${a.id}
 map.insertAdjacentHTML('beforeend',`<path class="divider" d="${MAP.divider}"/>`);
 map.setAttribute('viewBox',`0 0 ${MAP.w} ${MAP.h}`);   // fixed view: no zoom or pan
 let hoverYear=null;
+let lockedYear=null;
+let pinnedBarYear=null;
 const defaultYear=()=>years.filter(y=>y.endsWith('P')).pop()??years[years.length-1];
+const displayedYear=()=>lockedYear??pinnedBarYear??hoverYear??defaultYear();
+const yearLabel=y=>y.slice(0,4);
+function setLockedYear(y){
+  lockedYear=y||null;
+  pinnedBarYear=null;
+  $('map-year-label').textContent=yearLabel(displayedYear());
+  document.querySelectorAll('#year-menu button').forEach(button=>{
+    button.setAttribute('aria-current',button.dataset.year===lockedYear?'true':'false');
+  });
+  paintMap();
+  fadeBars();
+}
 const ranked=o=>{const tot=Object.values(o||{}).reduce((a,b)=>a+b,0);return tot?Object.entries(o).map(([p,v])=>[p,v/tot*100]).sort((a,b)=>b[1]-a[1]):[];};
 function paintMap(){
-  const year=hoverYear??defaultYear();
+  const year=displayedYear();
   map.querySelectorAll('path[data-id]').forEach(el=>{
+    if(el.dataset.id===LOCKED){el.style.fill='#dcdcdc';return;}
     const top=ranked(DATA[year]?.[el.dataset.id])[0];
     el.style.fill=top?PARTIES[top[0]][0]:'';
   });
 }
-function fadeBars(){$('bars').querySelectorAll('g[data-row]').forEach(g=>g.classList.toggle('dim',hoverYear!==null&&g.dataset.row!==hoverYear));}
-function setHover(y){if(y!==hoverYear){hoverYear=y;paintMap();fadeBars();}}
+function fadeBars(){const year=lockedYear??pinnedBarYear??hoverYear;$('bars').querySelectorAll('g[data-row]').forEach(g=>g.classList.toggle('dim',year!==null&&g.dataset.row!==year));}
+function setHover(y){if(lockedYear||pinnedBarYear) return;if(y!==hoverYear){hoverYear=y;$('map-year-label').textContent=yearLabel(displayedYear());paintMap();fadeBars();}}
 map.onclick=e=>{const id=e.target.dataset?.id;if(id) toggle(id);};
 map.onpointermove=e=>{
   const a=byId[e.target.dataset?.id]; if(!a||e.pointerType!=='mouse') return hide();
-  const top=ranked(DATA[hoverYear??defaultYear()]?.[a.id]).slice(0,3);
+  const top=ranked(DATA[displayedYear()]?.[a.id]).slice(0,3);
   tip(e,`<b>${esc(a.name)}</b>${a.id===LOCKED?' (not selectable)':''}<br>`+(top.length?top.map(([p,v])=>`${p} ${v.toFixed(1)}%`).join('<br>'):'No data'));
 };
 map.onpointerleave=hide;
@@ -937,6 +1017,29 @@ map.onkeydown=e=>{const id=e.target.dataset?.id;if(id&&(e.key==='Enter'||e.key==
 
 $('clear').onclick=()=>{selected.clear();changed();};
 $('chips').onclick=e=>{if(e.target.dataset.id) toggle(e.target.dataset.id);};
+$('year-picker-button').onclick=()=>{
+  const picker=$('year-picker'), open=picker.classList.toggle('open');
+  $('year-menu').hidden=!open;
+  $('year-picker-button').setAttribute('aria-expanded',open?'true':'false');
+  if(open) $('year-menu').querySelector('button')?.focus();
+};
+$('year-menu').onclick=e=>{
+  const button=e.target.closest('button[data-year]');
+  if(!button) return;
+  setLockedYear(button.dataset.year);
+  $('year-picker').classList.remove('open');
+  $('year-menu').hidden=true;
+  $('year-picker-button').setAttribute('aria-expanded','false');
+  $('year-picker-button').focus();
+};
+document.addEventListener('pointerdown',e=>{if(!$('year-picker').contains(e.target)){
+  $('year-picker').classList.remove('open');$('year-menu').hidden=true;$('year-picker-button').setAttribute('aria-expanded','false');
+}});
+$('year-menu').onkeydown=e=>{
+  if(e.key==='Escape'){
+    $('year-picker').classList.remove('open');$('year-menu').hidden=true;$('year-picker-button').setAttribute('aria-expanded','false');$('year-picker-button').focus();
+  }
+};
 addEventListener('hashchange',()=>{fromHash();render();});
 let lastW=0; addEventListener('resize',()=>{if(innerWidth!==lastW){lastW=innerWidth;render();}});
 
@@ -950,6 +1053,7 @@ let lastW=0; addEventListener('resize',()=>{if(innerWidth!==lastW){lastW=innerWi
   sampleYears=['2024','2026P'].filter(y=>!data[y]);
   sampleYears.forEach(y=>data[y]=demo[y]);
   setData(data);
+  setLockedYear(null);
   if(sampleYears.length) msgs.unshift('SAMPLE DATA: '+sampleYears.map(y=>y.endsWith('P')?'the '+y.slice(0,4)+' projection':y).join(' and ')+
     (sampleYears.length>1?' are':' is')+' randomly generated, not real');
   $('sample').textContent=msgs.join('. ');
