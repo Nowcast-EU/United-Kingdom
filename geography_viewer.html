@@ -11,9 +11,9 @@
 body{margin:0;background:#fff;color:#111;font:14px/1.4 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1180px;margin:0 auto;padding:20px}
 h1{font-size:clamp(20px,3vw,28px);font-weight:700;margin:0 0 4px}
-#sub{font-size:17px}
-.title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.export-button{font-size:13px;padding:6px 10px;margin-top:2px;border:1px solid #bbb;border-radius:4px;background:#fff;color:#111;white-space:nowrap}
+#sub{font-size:17px;max-width:75%;line-height:1.35}
+.title-row{position:relative}
+.header-logo{position:absolute;right:0;top:0;height:75px;width:auto;object-fit:contain;pointer-events:none}
 button{font:inherit;padding:5px 10px;border:1px solid #bbb;border-radius:4px;background:#fff;color:#111}
 button{cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
@@ -30,7 +30,7 @@ svg text{font-family:inherit}
 @media (max-width:560px){#cols{grid-template-columns:1fr}main{padding:12px}}
 #map{height:auto}
 #map-controls{position:absolute;left:8px;top:8px;z-index:5;display:flex;align-items:flex-start;gap:6px;border-bottom:2px solid #111;padding:0 1px 2px}
-#map-year-label{font-weight:700;font-size:20px;line-height:25px;font-variant-numeric:tabular-nums}
+#map-year-label{font-weight:650;font-size:20px;line-height:25px;font-variant-numeric:tabular-nums}
 #year-picker{position:relative}
 #year-picker-button{width:22px;height:25px;padding:0;border:0;border-radius:0;background:transparent;display:flex;align-items:center;justify-content:center}
 #year-picker-button::after{content:"";width:7px;height:7px;border-right:3px solid #111;border-bottom:3px solid #111;transform:translateY(-2px) rotate(45deg)}
@@ -662,7 +662,7 @@ year,county,CON,LAB,LDM,UKIP,RFM,GRN,SNP,PC,OTH,RES
 <main>
 <div class="title-row">
   <h1 id="title">Nowcast UK</h1>
-  <button id="export" class="export-button" type="button">Export PNG</button>
+  <img class="header-logo" src="https://nowcast.uk/NowcastUKlogo.png" alt="Nowcast UK logo">
 </div>
 <div id="sub">General election vote share by area</div>
 <div id="sample" class="note"></div>
@@ -718,6 +718,7 @@ const MAP = JSON.parse(document.getElementById('mapdata').textContent);
 const $ = id => document.getElementById(id);
 const norm = s => String(s).toLowerCase().replace(/&/g,'and').replace(/[,.]/g,'').replace(/\s+/g,' ').trim();
 const byId = Object.fromEntries(MAP.areas.map(a=>[a.id,a]));
+const displayAreaName=name=>name==='East Riding of Yorkshire'?'East Yorkshire':name;
 const areaKey = {}; MAP.areas.forEach(a=>{areaKey[norm(a.name)]=a.id; areaKey[a.id]=a.id;});
 Object.assign(areaKey, AREA_ALIASES);
 const partyKey = {}; for (const [c,p] of Object.entries(PARTIES)) { partyKey[c.toLowerCase()]=c; p[2].split('|').filter(Boolean).forEach(a=>partyKey[a]=c); }
@@ -820,7 +821,7 @@ function aggregate(){
     }
     const votes={}, missing=[]; let total=0;
     for(const id of ids){
-      const o=DATA[year][id]; if(!o){missing.push(byId[id].name);continue;}
+      const o=DATA[year][id]; if(!o){missing.push(displayAreaName(byId[id].name));continue;}
       for(const [p,v] of Object.entries(o)){votes[p]=(votes[p]||0)+v;total+=v;}
     }
     const share={}; for(const p in votes) if(total) share[p]=votes[p]/total*100;
@@ -844,14 +845,14 @@ function regionSets(){
 const SETS = regionSets();
 function selectionName(){
   if(!selected.size) return 'United Kingdom';
-  if(selected.size===1) return byId[[...selected][0]].name;
+  if(selected.size===1) return displayAreaName(byId[[...selected][0]].name);
   const hit=Object.entries(SETS).find(([,v])=>v.length===selected.size&&v.every(i=>selected.has(i)));
   if(hit) return hit[0];
-  return selected.size<=3?[...selected].map(i=>byId[i].name).join(' + '):selected.size+' areas combined';
+  return selected.size<=3?[...selected].map(i=>displayAreaName(byId[i].name)).join(' + '):selected.size+' areas combined';
 }
 function formattedSelectionNames(){
   if(!selected.size) return ['the United Kingdom'];
-  const names=[...selected].map(id=>byId[id].name);
+  const names=[...selected].map(id=>displayAreaName(byId[id].name));
   if(names.length===1) return names;
   return names;
 }
@@ -869,6 +870,7 @@ function drawLine(rows){
   let s='';
   const fp=rows.findIndex(r=>r.proj);
   if(fp>0) s+=`<rect x="${x(fp-1)}" y="${T-18}" width="${x(n-1)-x(fp-1)}" height="${H-B-T+18}" fill="#f6f6f6"/><line x1="${x(n-1)}" x2="${x(n-1)}" y1="${T-18}" y2="${H-B}" stroke="#000" stroke-dasharray="4 4"/>`;
+  s+=`<line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="#000"/>`;
   for(let v=0;v<=top;v+=10) s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#e2e2e2':'#000'}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" fill="#888" font-size="12" font-weight="500">${v}${v===top?'%':''}</text>`;
   if(fp>0) s+=`<text x="${x(n-1)-8}" y="${T}" text-anchor="end" font-style="italic" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">Projection</text>`;
   const every=Math.ceil(n/Math.max(1,(W-L)/44));
@@ -904,7 +906,7 @@ function drawBars(rows){
   for(const [i,r] of rows.entries()){
     if(r.proj&&!projHead){projHead=true; y+=8; s+=`<text x="0" y="${y+12}" font-weight="700">Projection</text>`; y+=20;}
     s+=`<g data-row="${r.year}"><rect data-year="${r.year}" x="0" y="${y-gap/2}" width="${W}" height="${bh+gap}" fill="transparent"/>`;
-    s+=`<text pointer-events="none" x="0" y="${y+bh/2+4}" font-size="13" font-weight="600">${r.year.slice(0,4)}${star(r)}</text>`;
+    s+=`<text pointer-events="none" x="0" y="${y+bh/2+4}" font-size="13" font-weight="600" fill="#444444">${r.year.slice(0,4)}${star(r)}</text>`;
     let x=L;
     for(const p of BAR_PARTY_ORDER){
       const v=r.share[p]; if(!v) continue;
@@ -990,7 +992,7 @@ function fromHash(){selected=new Set(location.hash.slice(1).split('--').filter(i
 
 const map=$('map');
 map.innerHTML=MAP.areas.map(a=>a.id===LOCKED?`<path class="off" data-id="${a.id}" d="${a.d}" aria-label="${esc(a.name)}, not selectable"></path>`:
-  `<path data-id="${a.id}" d="${a.d}" tabindex="0" role="button" aria-label="${esc(a.name)}"></path>`).join('');
+  `<path data-id="${a.id}" d="${a.d}" tabindex="0" role="button" aria-label="${esc(displayAreaName(a.name))}"></path>`).join('');
 map.insertAdjacentHTML('beforeend',`<path class="divider" d="${MAP.divider}"/>`);
 map.setAttribute('viewBox',`0 0 ${MAP.w} ${MAP.h}`);   // fixed view: no zoom or pan
 let hoverYear=null;
@@ -1024,66 +1026,11 @@ map.onclick=e=>{const id=e.target.dataset?.id;if(id) toggle(id);};
 map.onpointermove=e=>{
   const a=byId[e.target.dataset?.id]; if(!a||e.pointerType!=='mouse') return hide();
   const top=ranked(DATA[displayedYear()]?.[a.id]).slice(0,3);
-  tip(e,`<b>${esc(a.name)}</b>${a.id===LOCKED?' (not selectable)':''}<br>`+(top.length?top.map(([p,v])=>`${p} ${v.toFixed(1)}%`).join('<br>'):'No data'));
+  tip(e,`<b>${esc(displayAreaName(a.name))}</b>${a.id===LOCKED?' (not selectable)':''}<br>`+(top.length?top.map(([p,v])=>`${p} ${v.toFixed(1)}%`).join('<br>'):'No data'));
 };
 map.onpointerleave=hide;
 map.onkeydown=e=>{const id=e.target.dataset?.id;if(id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(id);}};
 
-function svgToImage(svg){
-  const clone=svg.cloneNode(true);
-  if(clone.id==='map'){
-    const style=document.createElementNS('http://www.w3.org/2000/svg','style');
-    style.textContent='path{stroke:#fff;stroke-width:.6} path.divider{fill:none;stroke:#999999;stroke-width:1.2;stroke-dasharray:4 3} path.on{stroke:#111;stroke-width:.6} path.off{fill:#dcdcdc}';
-    clone.insertBefore(style,clone.firstChild);
-  }
-  clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
-  const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml;charset=utf-8'});
-  return {url:URL.createObjectURL(blob),image:new Image()};
-}
-async function drawSvgToCanvas(ctx,svg,x,y,w,h){
-  const vb=(svg.getAttribute('viewBox')||'0 0 100 100').trim().split(/\s+/).map(Number);
-  const iw=vb[2]||1, ih=vb[3]||1;
-  const scale=Math.min(w/iw,h/ih);
-  const dw=iw*scale, dh=ih*scale;
-  const dx=x+(w-dw)/2, dy=y+(h-dh)/2;
-  const prepared=svgToImage(svg);
-  await new Promise((resolve,reject)=>{
-    prepared.image.onload=resolve;
-    prepared.image.onerror=reject;
-    prepared.image.src=prepared.url;
-  });
-  ctx.drawImage(prepared.image,dx,dy,dw,dh);
-  URL.revokeObjectURL(prepared.url);
-}
-$('export').onclick=async()=>{
-  try{
-    $('year-menu').hidden=true;
-    $('year-picker').classList.remove('open');
-    $('year-picker-button').setAttribute('aria-expanded','false');
-    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
-    canvas.width=1180; canvas.height=760;
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#111';ctx.textBaseline='top';
-    ctx.font='700 30px Roboto,Arial,sans-serif';
-    ctx.fillText($('title').textContent,40,28);
-    ctx.font='14px Roboto,Arial,sans-serif';ctx.fillText($('sub').textContent,40,68);
-    const legend=$('legend').textContent.trim();
-    if(legend){ctx.textAlign='right';ctx.font='13px Roboto,Arial,sans-serif';ctx.fillText(legend,1140,68);ctx.textAlign='left';}
-
-    await drawSvgToCanvas(ctx,$('line'),40,92,1100,430);
-    await drawSvgToCanvas(ctx,$('bars'),40,542,760,210);
-    await drawSvgToCanvas(ctx,$('map'),820,542,320,210);
-    ctx.fillStyle='#666';ctx.font='11px Roboto,Arial,sans-serif';
-    ctx.fillText('Boundaries: simplified Natural Earth / datamaps (MIT)',40,738);
-
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png',1));
-    if(!blob) throw new Error('Could not create PNG.');
-    const url=URL.createObjectURL(blob), link=document.createElement('a');
-    link.href=url;link.download='nowcast-uk-'+selectionName().toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';
-    document.body.appendChild(link);link.click();link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }catch(err){alert('Could not export PNG: '+err.message);}
-};
 $('year-picker-button').onclick=()=>{
   const picker=$('year-picker'), open=picker.classList.toggle('open');
   $('year-menu').hidden=!open;
