@@ -129,12 +129,12 @@
 
 /* ===== counties viewer ===== */
 :root{color-scheme:light}
-#counties{background:#fff;color:#111;font:14px/1.4 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+#counties{background:var(--bg);color:var(--fg);font:inherit}
 :where(#counties) h1{font-size:clamp(20px,3vw,28px);font-weight:700;margin:0 0 4px}
-#sub{font-size:17px;max-width:75%;line-height:1.35}
+#sub{font-size:17px;line-height:1.35}
 :where(#counties) .title-row{position:relative}
 :where(#counties) .header-logo{position:absolute;right:0;top:0;height:75px;width:auto;object-fit:contain;pointer-events:none}
-:where(#counties) button{font:inherit;padding:5px 10px;border:1px solid #bbb;border-radius:4px;background:#fff;color:#111}
+:where(#counties) button{font:inherit;padding:5px 10px;border:1px solid #bbb;border-radius:4px;background:var(--bg);color:var(--fg)}
 :where(#counties) button{cursor:pointer}
 :where(#counties) .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 :where(#counties) .note{padding:8px 12px;border-radius:4px;background:#fff3cd;border:1px solid #e6c65c;margin:8px 0;font-size:inherit;color:inherit}
@@ -149,16 +149,16 @@
 #cols>div{position:relative}
 @media (max-width:560px){#cols{grid-template-columns:1fr}}
 #map{height:auto}
-#map-controls{position:absolute;left:8px;top:8px;z-index:5;display:flex;align-items:flex-start;gap:5px;border-bottom:2px solid #111;padding:0 1px 1px}
+#map-controls{position:absolute;left:8px;top:8px;z-index:5;display:flex;align-items:flex-start;gap:5px;border-bottom:2px solid var(--fg);padding:0 1px 1px}
 #map-year-label{font-weight:650;font-size:18px;line-height:23px;font-variant-numeric:tabular-nums}
 #year-picker{position:relative}
 #year-picker-button{width:20px;height:23px;padding:0;border:0;border-radius:0;background:transparent;display:flex;align-items:center;justify-content:center}
-#year-picker-button::after{content:"";width:6px;height:6px;border-right:3px solid #111;border-bottom:3px solid #111;transform:translateY(-2px) rotate(45deg)}
+#year-picker-button::after{content:"";width:6px;height:6px;border-right:3px solid var(--fg);border-bottom:3px solid var(--fg);transform:translateY(-2px) rotate(45deg)}
 #year-picker.open #year-picker-button::after{transform:translateY(3px) rotate(225deg)}
-#year-menu{position:absolute;left:-53px;top:29px;width:96px;max-height:220px;overflow-y:auto;margin:0;padding:5px 0;list-style:none;background:#fff;border:2px solid #111;border-radius:5px;box-shadow:none;z-index:12}
+#year-menu{position:absolute;left:-53px;top:29px;width:96px;max-height:220px;overflow-y:auto;margin:0;padding:5px 0;list-style:none;background:var(--bg);border:2px solid var(--fg);border-radius:5px;box-shadow:none;z-index:12}
 #year-menu[hidden]{display:none}
-#year-menu button{display:block;width:100%;border:0;border-radius:0;text-align:left;padding:5px 8px;font-size:16px;font-weight:400;color:#111;background:#fff}
-#year-menu button:hover,#year-menu button:focus-visible{background:#f2f2f2}
+#year-menu button{display:block;width:100%;border:0;border-radius:0;text-align:left;padding:5px 8px;font-size:16px;font-weight:400;color:var(--fg);background:var(--bg)}
+#year-menu button:hover,#year-menu button:focus-visible{background:#eceff2}
 #year-menu button[aria-current="true"]{font-weight:800}
 #map path.divider{fill:none;stroke:#999999;stroke-width:1.2;stroke-dasharray:4 3;pointer-events:none}
 #map path{fill:#f2f2f2;stroke:#fff;stroke-width:.6;transition:fill .15s;vector-effect:non-scaling-stroke;cursor:pointer}
@@ -172,12 +172,23 @@
 #map path.off:hover{filter:none}
 #map path:focus{outline:none}
 #map path:focus-visible{stroke:#000;stroke-width:2;outline:none}
-#tip{font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4;position:fixed;pointer-events:none;background:#fff;border:1px solid #999;border-radius:4px;padding:6px 9px;font-size:12.5px;box-shadow:0 2px 8px #0002;display:none;z-index:9;white-space:nowrap}
+#tip{position:fixed;pointer-events:none;background:var(--bg);border:1px solid #999;border-radius:4px;padding:6px 9px;font-size:12.5px;box-shadow:0 2px 8px #0002;display:none;z-index:9;white-space:nowrap}
 :where(#counties) table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
 :where(#counties) td,:where(#counties) th{border-bottom:1px solid #ddd;padding:4px 9px;text-align:right}
 :where(#counties) .scroll{overflow-x:auto}
 :where(#counties) footer{color:#666;font-size:12px;margin-top:20px}
 :where(#counties) footer a{color:#06c}
+#sub{color:#000;font-size:0.94rem;line-height:1.5}
+@media (max-width:640px){#sub{font-size:12.5px}}
+#pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#pills{align-items:center}
+#pills .label{font-size:13px;font-weight:600}
+#pills .pill{display:inline-flex;align-items:center;padding:3px 11px;font-size:13px;background:#f4f6f6;border:1px solid var(--line);border-radius:999px}
+#pills button,#pills .pill{height:26px}
+#pills button{display:inline-flex;align-items:center;gap:6px;padding:3px 11px 3px 9px;font-size:13px;background:#f4f6f6;border:1px solid var(--line);border-radius:999px;color:var(--fg)}
+#pills button:hover{background:#eceff2}
+#pills button svg{display:block;width:8px;height:8px;flex:none;stroke:#c8102e;stroke-width:2;stroke-linecap:round}
+#pills .name{line-height:1;text-box:trim-both cap alphabetic}
 </style>
 </head>
 <body>
@@ -218,14 +229,11 @@
 <hr class="module-divider">
 
 <main id="counties">
-<div class="title-row">
-  <h1 id="title">Nowcast UK</h1>
-  <img class="header-logo" src="https://nowcast.uk/NowcastUKlogo.png" alt="Nowcast UK logo">
-</div>
-<div id="sub">General election vote share by area</div>
+<h1 id="title">County-level election history</h1>
+<div id="sub">Select counties or combine multiple to view their voting patterns since 1983, and how they're projected to vote today</div>
 <div id="sample" class="note"></div>
 <div id="warn" class="note"></div>
-<div id="legend" class="legend"></div>
+<div id="pills" aria-label="Selected counties"></div>
 <svg id="line" role="img" aria-label="Vote share by election"></svg>
 <div id="cols">
   <svg id="bars" role="img" aria-label="Stacked vote share by election"></svg>
@@ -2380,10 +2388,10 @@ function drawLine(rows){
   const x=i=>n>1?L+8+i*(W-L-R-16)/(n-1):W/2, y=v=>H-B-v/top*(H-T-B);
   let s='';
   const fp=rows.findIndex(r=>r.proj);
-  if(fp>0) s+=`<rect x="${x(fp-1)}" y="${T-18}" width="${x(n-1)-x(fp-1)}" height="${H-B-T+18}" fill="#f6f6f6"/><line x1="${x(n-1)}" x2="${x(n-1)}" y1="${T-18}" y2="${H-B}" stroke="#000" stroke-dasharray="4 4"/>`;
+  if(fp>0) s+=`<rect x="${x(fp-1)}" y="${T-18}" width="${x(n-1)-x(fp-1)}" height="${H-B-T+18}" fill="#eef1f0"/><line x1="${x(n-1)}" x2="${x(n-1)}" y1="${T-18}" y2="${H-B}" stroke="#000" stroke-dasharray="4 4"/>`;
   s+=`<line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="#000"/>`;
   for(let v=0;v<=top;v+=10) s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#e2e2e2':'#000'}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" fill="#888" font-size="12" font-weight="500">${v}${v===top?'%':''}</text>`;
-  if(fp>0) s+=`<text x="${x(n-1)-8}" y="${T}" text-anchor="end" font-style="italic" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">Projection</text>`;
+  if(fp>0) s+=`<text x="${x(n-1)-8}" y="${T}" text-anchor="end" font-style="italic" stroke="#f8faf9" stroke-width="3" paint-order="stroke" stroke-linejoin="round">Projection</text>`;
   const every=Math.ceil(n/Math.max(1,(W-L)/44));
   rows.forEach((r,i)=>{ if((n-1-i)%every===0&&(i===n-1||x(n-1)-x(i)>70)) s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1?'end':'middle'}" fill="#666" font-size="12" font-weight="500">${r.proj?"Proj. ’"+r.year.slice(2,4):r.year}${star(r)}</text>`; });
   for(const p of parties){
@@ -2405,7 +2413,6 @@ function drawLine(rows){
     tip(e,`<b>${label(r)}</b><br>`+Object.entries(r.share).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<span style="color:${LINE_COLOUR[p]||PARTIES[p][0]}">■</span> ${p} ${v.toFixed(1)}%`).join('<br>'));
   };
   svg.onpointerleave=()=>{hide();svg.querySelector('#cross').setAttribute('visibility','hidden');if(!lockedYear&&!pinnedBarYear)setHover(null);};
-  $('legend').innerHTML=parties.map(p=>`<span><i style="background:${LINE_COLOUR[p]||PARTIES[p][0]}"></i>${p}</span>`).join('');
 }
 function drawBars(rows){
   const svg=$('bars'), W=Math.max(300,svg.clientWidth), L=42;
@@ -2469,9 +2476,6 @@ function drawBars(rows){
 document.addEventListener('pointerdown',e=>{if(!$('bars').contains(e.target)&&!$('map').contains(e.target)&&!lockedYear){pinnedBarYear=null;hoverYear=null;$('map-year-label').textContent=yearLabel(defaultYear());paintMap();fadeBars();}});
 function render(){
   const rows=aggregate();
-  $('title').textContent='Nowcast UK | House of Commons Projection';
-  const areaNames=formattedSelectionNames();
-  $('sub').textContent=`Estimated aggregate vote share for ${formatAreaList(areaNames)}`;
   const divider=map.querySelector('.divider');
   MAP.areas.forEach(a=>{
     const p=map.querySelector(`path[data-id="${a.id}"]`);
@@ -2489,6 +2493,10 @@ function render(){
     }
   });
   map.classList.toggle('has-sel',selected.size>0);
+  $('pills').innerHTML='<span class="label">Selected:</span>'+(selected.size?[...selected].map(id=>{
+    const n=esc(displayAreaName(byId[id].name));
+    return `<button type="button" data-id="${id}" aria-label="Remove ${n}"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 1l6 6M7 1L1 7"/></svg><span class="name">${n}</span></button>`;
+  }).join(''):'<span class="pill"><span class="name">United Kingdom</span></span>');
   const gaps=rows.filter(r=>r.missing.length);
   $('warn').textContent=gaps.length?'* Incomplete total. No data for: '+gaps.map(r=>`${label(r)} (${r.missing.length>3?r.missing.length+' areas':r.missing.join(', ')})`).join('; '):'';
   drawLine(rows); drawBars(rows); paintMap(); fadeBars();
@@ -2534,6 +2542,7 @@ function paintMap(){
 }
 function fadeBars(){const year=lockedYear??pinnedBarYear??hoverYear;$('bars').querySelectorAll('g[data-row]').forEach(g=>g.classList.toggle('dim',year!==null&&g.dataset.row!==year));}
 function setHover(y){if(lockedYear||pinnedBarYear) return;if(y!==hoverYear){hoverYear=y||null;$('map-year-label').textContent=yearLabel(displayedYear());paintMap();fadeBars();}}
+$('pills').onclick=e=>{const b=e.target.closest('button[data-id]');if(b) toggle(b.dataset.id);};
 map.onclick=e=>{const id=e.target.dataset?.id;if(id) toggle(id);};
 map.onpointermove=e=>{
   const a=byId[e.target.dataset?.id]; if(!a||e.pointerType!=='mouse') return hide();
