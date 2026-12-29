@@ -31,15 +31,15 @@ svg text{font-family:inherit}
 #year-picker-button{width:22px;height:25px;padding:0;border:0;border-radius:0;background:transparent;display:flex;align-items:center;justify-content:center}
 #year-picker-button::after{content:"";width:7px;height:7px;border-right:3px solid #111;border-bottom:3px solid #111;transform:translateY(-2px) rotate(45deg)}
 #year-picker.open #year-picker-button::after{transform:translateY(3px) rotate(225deg)}
-#year-menu{position:absolute;left:-58px;top:31px;width:112px;max-height:260px;overflow-y:auto;margin:0;padding:6px 0;list-style:none;background:#fff;border:2px solid #111;border-radius:5px;box-shadow:none;z-index:12}
+#year-menu{position:absolute;left:-58px;top:31px;width:104px;max-height:240px;overflow-y:auto;margin:0;padding:5px 0;list-style:none;background:#fff;border:2px solid #111;border-radius:5px;box-shadow:none;z-index:12}
 #year-menu[hidden]{display:none}
-#year-menu button{display:block;width:100%;border:0;border-radius:0;text-align:left;padding:6px 10px;font-size:18px;font-weight:400;color:#111;background:#fff}
+#year-menu button{display:block;width:100%;border:0;border-radius:0;text-align:left;padding:5px 9px;font-size:17px;font-weight:400;color:#111;background:#fff}
 #year-menu button:hover,#year-menu button:focus-visible{background:#f2f2f2}
 #year-menu button[aria-current="true"]{font-weight:800}
 #map path.divider{fill:none;stroke:#999999;stroke-width:1.2;stroke-dasharray:4 3;pointer-events:none}
 #map path{fill:#f2f2f2;stroke:#fff;stroke-width:.6;transition:fill .15s;vector-effect:non-scaling-stroke;cursor:pointer}
 #map path:hover{filter:brightness(.85)}
-#map.has-sel path:not(.on){fill-opacity:.3}
+#map.has-sel path:not(.on){fill-opacity:.55}
 #bars g{transition:opacity .15s}
 #bars g.dim{opacity:.25}
 #map path.on{stroke:#111;stroke-width:.6}
@@ -884,13 +884,13 @@ function drawBars(rows){
   // Row pitch is chosen so the bar stack is as tall as the map beside it
   const stacked=matchMedia('(max-width:560px)').matches, hasProj=rows.some(r=>r.proj);
   const mapH=map.parentElement.clientWidth*MAP.h/MAP.w;
-  const pitch=stacked?24:Math.max(20,Math.min(42,(mapH-(hasProj?28:0))/Math.max(1,rows.length)));
+  const pitch=stacked?22:Math.max(18,Math.min(38,(mapH-(hasProj?28:0))/Math.max(1,rows.length)));
   const gap=Math.round(pitch*.26*10)/10, bh=pitch-gap;
   let s='', y=0; const segs=[]; let projHead=false;
   for(const [i,r] of rows.entries()){
     if(r.proj&&!projHead){projHead=true; y+=8; s+=`<text x="0" y="${y+12}" font-weight="700">Projection</text>`; y+=20;}
     s+=`<g data-row="${r.year}"><rect data-year="${r.year}" x="0" y="${y-gap/2}" width="${W}" height="${bh+gap}" fill="transparent"/>`;
-    s+=`<text pointer-events="none" x="0" y="${y+bh/2+4}" font-size="13">${r.year.slice(0,4)}${star(r)}</text>`;
+    s+=`<text pointer-events="none" x="0" y="${y+bh/2+4}" font-size="13" font-weight="600">${r.year.slice(0,4)}${star(r)}</text>`;
     let x=L;
     for(const p of BAR_PARTY_ORDER){
       const v=r.share[p]; if(!v) continue;
