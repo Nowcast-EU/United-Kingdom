@@ -147,6 +147,8 @@
 :where(#counties) svg text{font-family:inherit}
 #cols{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
 #cols>div{position:relative}
+#reset-selections{position:absolute;right:8px;bottom:8px;z-index:5;border:0;padding:0;background:none;color:#777;font-size:12px;font-style:italic;text-decoration:underline;cursor:pointer}
+#reset-selections[hidden]{display:none}
 @media (max-width:560px){#cols{grid-template-columns:1fr}}
 #map{height:auto}
 #map-controls{position:absolute;left:8px;top:8px;z-index:5;font-size:1rem;line-height:1.6}
@@ -228,8 +230,8 @@
 <hr class="module-divider">
 
 <main id="counties">
-<h1 id="title">County-level election history</h1>
-<div id="sub">Select counties or combine multiple to view their voting patterns since 1983, and how they're projected to vote today</div>
+<h1 id="title">Regional / County-level voting patterns</h1>
+<div id="sub">Select counties on the map or combine multiple to view their voting history since 1983, and how they're projected to vote today</div>
 <div id="sample" class="note"></div>
 <div id="warn" class="note"></div>
 <div id="pills" aria-label="Selected counties"></div>
@@ -244,6 +246,7 @@
       </div>
     </div>
     <svg id="map" aria-label="Map of UK ceremonial counties"></svg>
+    <button id="reset-selections" type="button" hidden>reset selections</button>
   </div>
 </div>
 </main>
@@ -2214,8 +2217,8 @@ const PARTIES = {
   PC:["#005B54","#fff","plaid|plaid cymru"],
   OTH:["#dcdcdc","#fff","other|others|independent|ind|apni|alliance party|alliance party of northern ireland|sf|sinn fein|sinn féin|sdlp|social democratic and labour party|dup|democratic unionist party|uup|ulster unionist party|tuv|traditional unionist voice|ukup|pup"],
   CON:["#0087DC","#fff","conservative|conservatives"],
-  RFM:["#35D8F0","#222","reform|reform uk|ref|ruk|brexit party|brexit|brx"],
-  UKIP:["#AA00D4","#fff","uk independence party"],
+  RFM:["#34d8ef","#222","reform|reform uk|ref|ruk|brexit party|brexit|brx"],
+  UKIP:["#AB01D4","#fff","uk independence party"],
   BNP:["#000000","#fff","british national party"],
   RES:["#000055","#fff","restore|restore britain"]
 };
@@ -2347,7 +2350,12 @@ function aggregate(){
 
 /* ---------- drawing ---------- */
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const label = r => (r.proj?'Proj. '+r.year.slice(0,4):r.year)+(sampleYears.includes(r.year)?' (sample data)':'');
+const projectedDateLabel=()=>{
+  const now=new Date();
+  const month=now.toLocaleDateString('en-GB',{month:'short'}).replace('.','').slice(0,3);
+  return month+' ’'+String(now.getFullYear()).slice(-2);
+};
+const label = r => (r.proj?projectedDateLabel():r.year)+(sampleYears.includes(r.year)?' (sample data)':'');
 const star = r => r.missing.length?'*':'';
 const LINE_COLOUR = {SNP:'#fdf38e',UKIP:'#6D3177',OTH:'#999'};
 function regionSets(){
@@ -2390,7 +2398,7 @@ function drawLine(rows){
   for(let v=0;v<=top;v+=10) s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#e2e2e2':'#000'}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" fill="#888" font-size="12" font-weight="500">${v}${v===top?'%':''}</text>`;
   if(fp>0) s+=`<text x="${x(n-1)-8}" y="${T+15}" text-anchor="end" font-style="italic" stroke="#f8faf9" stroke-width="3" paint-order="stroke" stroke-linejoin="round">Projection</text>`;
   const every=Math.ceil(n/Math.max(1,(W-L)/44));
-  rows.forEach((r,i)=>{ if((n-1-i)%every===0&&(i===n-1||x(n-1)-x(i)>70)) s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1?'end':'middle'}" fill="#666" font-size="12" font-weight="500">${r.proj?"Proj. ’"+r.year.slice(2,4):r.year}${star(r)}</text>`; });
+  rows.forEach((r,i)=>{ if((n-1-i)%every===0&&(i===n-1||x(n-1)-x(i)>70)) s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1?'end':'middle'}" fill="#666" font-size="12" font-weight="500">${r.proj?projectedDateLabel():r.year}${star(r)}</text>`; });
   for(const p of parties){
     const c=LINE_COLOUR[p]||PARTIES[p][0];
     rows.forEach((r,i)=>{
@@ -2419,7 +2427,7 @@ function drawBars(rows){
   const gap=Math.round(pitch*.35*10)/10, bh=pitch-gap;
   let s='', y=0; const segs=[]; let projHead=false;
   for(const [i,r] of rows.entries()){
-    if(r.proj&&!projHead){projHead=true; y+=8; s+=`<text x="0" y="${y+12}" font-weight="700">Projection</text>`; y+=20;}
+    if(r.proj&&!projHead){projHead=true; y+=2; s+=`<text x="0" y="${y+12}" font-weight="700">${selected.size?'Nowcast UK estimate':'UK polling averages'}</text>`; y+=26;}
     s+=`<g data-row="${r.year}"><rect data-year="${r.year}" x="0" y="${y-gap/2}" width="${W}" height="${bh+gap}" fill="transparent"/>`;
     s+=`<text pointer-events="none" x="0" y="${y+bh/2+4}" font-size="13" font-weight="600" fill="#444444">${r.year.slice(0,4)}${star(r)}</text>`;
     let x=L;
@@ -2487,6 +2495,7 @@ function render(){
     }
   });
   map.classList.toggle('has-sel',selected.size>0);
+  $('reset-selections').hidden=selected.size===0;
   $('pills').innerHTML='<span class="label">Selected:</span>'+(selected.size?[...selected].map(id=>{
     const n=esc(displayAreaName(byId[id].name));
     return `<button type="button" data-id="${id}" aria-label="Remove ${n}"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 1l6 6M7 1L1 7"/></svg><span class="name">${n}</span></button>`;
@@ -2534,6 +2543,7 @@ function paintMap(){
 function fadeBars(){const year=lockedYear??pinnedBarYear??hoverYear;$('bars').querySelectorAll('g[data-row]').forEach(g=>g.classList.toggle('dim',year!==null&&g.dataset.row!==year));}
 function setHover(y){if(lockedYear||pinnedBarYear) return;if(y!==hoverYear){hoverYear=y||null;$('map-year-label').textContent=yearLabel(displayedYear());paintMap();fadeBars();}}
 $('pills').onclick=e=>{const b=e.target.closest('button[data-id]');if(b) toggle(b.dataset.id);};
+$('reset-selections').onclick=()=>{selected.clear();changed();};
 map.onclick=e=>{const id=e.target.dataset?.id;if(id) toggle(id);};
 map.onkeydown=e=>{const id=e.target.dataset?.id;if(id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(id);}};
 
