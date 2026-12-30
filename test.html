@@ -181,6 +181,25 @@
 :where(#counties) footer a{color:#06c}
 #sub{color:#000;font-size:0.94rem;line-height:1.5}
 @media (max-width:640px){#sub{font-size:12.5px}}
+@media (max-width:640px){
+  #counties{padding:12px 0}
+  :where(#counties) h1{font-size:16px}
+  #sub{max-width:100%;font-size:12px}
+  :where(#counties) .title-row{align-items:flex-start}
+  :where(#counties) .header-logo{height:36px}
+  :where(#counties) .legend{margin-top:10px;font-size:12px}
+  :where(#counties) .legend span{margin-right:9px}
+  #line{height:auto}
+  #cols{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+  #cols>div{order:1;width:100%}
+  #bars{order:2;width:100%}
+  #map{width:100%!important;height:auto!important;aspect-ratio:1/1.2}
+  #map-controls{left:6px;top:6px;font-size:13px}
+  #reset-selections{right:6px;bottom:6px;font-size:11px}
+  #year-menu{max-height:200px}
+  #pills{gap:4px}
+  #pills button,#pills .pill{height:24px;font-size:12px}
+}
 #pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
 #pills{align-items:center}
 #pills .label{font-size:13px;font-weight:600}
@@ -2386,7 +2405,8 @@ function formatAreaList(names){
   return `${names.slice(0,-1).join(', ')}, and ${names[names.length-1]}`;
 }
 function drawLine(rows){
-  const svg=$('line'), W=Math.max(320,svg.clientWidth), H=Math.round(Math.min(520,Math.max(280,W*.46)));
+  const svg=$('line'), mobile=matchMedia('(max-width:640px)').matches;
+  const W=mobile?800:Math.max(320,svg.clientWidth), H=Math.round(W*(mobile?.58:.46));
   const L=36,R=14,T=26,B=28, n=rows.length;
   const parties=Object.keys(PARTIES).filter(p=>p!=='OTH'&&rows.some(r=>r.share[p]>=3));
   const max=Math.max(10,...rows.flatMap(r=>parties.map(p=>r.share[p]||0))), top=Math.ceil((max+3)/10)*10;
@@ -2419,12 +2439,13 @@ function drawLine(rows){
   svg.onpointerleave=()=>{svg.querySelector('#cross').setAttribute('visibility','hidden');if(!lockedYear&&!pinnedBarYear)setHover(null);};
 }
 function drawBars(rows){
-  const svg=$('bars'), W=Math.max(300,svg.clientWidth), L=42;
+  const svg=$('bars'), mobile=matchMedia('(max-width:640px)').matches;
+  const W=mobile?800:Math.max(300,svg.clientWidth), L=42;
   // Row pitch is chosen so the bar stack is as tall as the map beside it
   const stacked=matchMedia('(max-width:560px)').matches, hasProj=rows.some(r=>r.proj);
   const mapH=map.parentElement.clientWidth*MAP.h/MAP.w;
-  const pitch=stacked?22:Math.max(18,Math.min(38,(mapH-(hasProj?28:0))/Math.max(1,rows.length)));
-  const gap=Math.round(pitch*.35*10)/10, bh=pitch-gap;
+  const pitch=stacked?32:Math.max(18,Math.min(38,(mapH-(hasProj?28:0))/Math.max(1,rows.length)));
+  const gap=Math.round(pitch*(stacked?.30:.35)*10)/10, bh=pitch-gap;
   let s='', y=0; const segs=[]; let projHead=false;
   for(const [i,r] of rows.entries()){
     if(r.proj&&!projHead){projHead=true; y+=2; s+=`<text x="0" y="${y+12}" font-weight="700">${selected.size?'Nowcast UK estimate':'UK polling averages'}</text>`; y+=26;}
